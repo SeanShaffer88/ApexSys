@@ -40,7 +40,7 @@ public partial class MainWindow
     private void SwitchShellMode(object sender,RoutedEventArgs e){if(IsSimulation)ExitSimulation();else EnterSimulation();}
     private void RestoreLiveNavigation()
     {
-        Navigation.Children.Clear();Navigation.Columns=13;foreach(var b in navigation.Values)Navigation.Children.Add(b);
+        RestoreDashboardNavigation();
         SharedModeControls.Children.Clear();
         if(SearchBox.Parent is Grid searchParent)searchParent.Children.Remove(SearchBox);
         if(UnitButton.Parent is StackPanel actionParent)actionParent.Children.Clear();
@@ -57,7 +57,8 @@ public partial class MainWindow
             bool supported=SupportsFixedNormal(width,height);MinimumDisplayNotice.Visibility=supported ? Visibility.Collapsed : Visibility.Visible;
             if(!supported && WindowState!=WindowState.Minimized)WindowState=WindowState.Maximized;
             if(supported && WindowState==WindowState.Normal){if(Width!=1240)Width=1240;if(Height!=720)Height=720;}
-            if(denseFrame is not null)denseFrame.Height=Math.Max(300,ContentHost.ActualHeight);
+            if(dashboardFrame is not null)dashboardFrame.Height=Math.Max(300,ContentHost.ActualHeight);
+            else if(denseFrame is not null)denseFrame.Height=Math.Max(300,ContentHost.ActualHeight);
             else if(!manualPaging && sharedPages.Count>0 && (Math.Abs(lastPagingHeight-SharedMain.ActualHeight)>1 || Math.Abs(lastPagingWidth-ContentHost.ActualWidth)>1))
             {
                 var retained=sharedPages.SelectMany(p=>p).ToList();Body.Children.Clear();foreach(var unit in retained)Body.Children.Add(unit);FinalizeSharedPaging();
@@ -78,7 +79,7 @@ public partial class MainWindow
     private void NextSharedPage(object sender,RoutedEventArgs e){if(nextPageAction is not null){nextPageAction();return;}sharedPage=Math.Min(sharedPages.Count-1,sharedPage+1);ShowSharedPage();}
     private void SetManualPager(string range,bool previous,bool next,Action prev,Action forward)
     {manualPaging=true;SharedPager.Visibility=Visibility.Visible;PageRange.Text=range;PreviousPage.IsEnabled=previous;NextPage.IsEnabled=next;previousPageAction=prev;nextPageAction=forward;}
-    private void BeginSharedContent(){manualPaging=false;previousPageAction=nextPageAction=null;SharedPager.Visibility=Visibility.Collapsed;denseFrame=null;}
+    private void BeginSharedContent(){manualPaging=false;previousPageAction=nextPageAction=null;SharedPager.Visibility=Visibility.Collapsed;denseFrame=null;dashboardFrame=null;}
     private void FinalizeSharedPaging()
     {
         if(manualPaging)return;

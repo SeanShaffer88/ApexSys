@@ -53,7 +53,7 @@ public partial class App : Application
             Check("Real memory reading",s.Sample is {MemoryTotal:>0,MemoryUsed:>0});
             Check("CPU sample after warmup",s.Sample?.CpuPercent is >=0 and <=100);
             Check("Invalid zero temperature readings excluded",s.Sample!.Sensors.Where(x=>x.Type=="Temperature").All(x=>x.Value is >0 and <=150));
-            Check("Dark window palette",window.Background is SolidColorBrush {Color: var bg} && bg==Colors.Black);
+            Check("Dark window palette",window.Background is SolidColorBrush {Color: var bg} && bg==(Color)ColorConverter.ConvertFromString("#101114"));
             Check("Fixed normal window",window.Width==1240 && window.Height==720 && window.WindowState==WindowState.Normal);
             Check("Custom caption and resize chrome",window.WindowStyle==WindowStyle.None && System.Windows.Shell.WindowChrome.GetWindowChrome(window)?.CaptionHeight==32 && window.ResizeMode==ResizeMode.CanResize);
             var minimize=(Button)window.FindName("MinimizeButton");
@@ -71,7 +71,7 @@ public partial class App : Application
             window.SelectCategory("Operating system");
             Check("Screen headers use Proper Case without changing category keys",((TextBlock)window.FindName("PageTitle")).Text=="Operating System");
             var nav=(System.Windows.Controls.Primitives.UniformGrid)window.FindName("Navigation");
-            Check("Navigation labels use Proper Case",nav.Children.OfType<Button>().Any(b=>b.Content is TextBlock t && b.ToolTip?.ToString()=="Optical Drives") && nav.Children.OfType<Button>().Any(b=>b.Content is TextBlock t && b.ToolTip?.ToString()=="Operating System"));
+            Check("Navigation labels use Proper Case",nav.Children.OfType<Button>().Select(b=>b.Content?.ToString()).SequenceEqual(new[]{"Overview","Hardware","Telemetry","Benchmarks","Reports And Tools"}));
             var search=(TextBox)window.FindName("SearchBox");
             window.SelectCategory("Processor");search.Text="model";window.UpdateLayout();
             Check("Search finds known property",FindText(window,"Model"));
@@ -120,7 +120,7 @@ public partial class App : Application
                 legendLines.Any(l=>l.Stroke is SolidColorBrush c && c.Color==UiPalette.CpuSeries && (l.StrokeDashArray is null || l.StrokeDashArray.Count==0)) &&
                 legendLines.Any(l=>l.Stroke is SolidColorBrush c && c.Color==UiPalette.MemorySeries && l.StrokeDashArray.Count>0));
             Check("Search remains compact after inset styling",((TextBox)window.FindName("SearchBox")).ActualHeight<=36);
-            Check("Overview section headers use Proper Case",FindText(window,"System Overview") && FindText(window,"PROVIDER CORE ACTIVITY") && FindText(window,"Memory"));
+            Check("Overview section headers use Proper Case",FindText(window,"System Overview") && FindText(window,"Temperature History") && FindText(window,"Memory"));
             var tiles=Descendants<System.Windows.Controls.Primitives.ToggleButton>(window).Where(t=>System.Windows.Automation.AutomationProperties.GetName(t).EndsWith(" Metrics")).ToList();
             var cpuTile=tiles.Single(t=>System.Windows.Automation.AutomationProperties.GetName(t)=="CPU Metrics");
             cpuTile.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -130,7 +130,7 @@ public partial class App : Application
             Check("Selecting the focused metric again restores peer contrast",tiles.All(t=>t.IsChecked==false && t.Opacity==1));
             var actualGpu=GpuMetrics.Select(s);
             if(actualGpu?.Temperature is float gpuTemperature && actualGpu.Usage is float gpuUsage)
-                Check("Overview shows actual GPU core temperature and usage",FindText(window,$"{gpuTemperature:0.#} °C") && FindText(window,$"{gpuUsage:0}% usage"));
+                Check("Overview shows actual GPU core temperature and usage",FindText(window,$"{gpuTemperature:0.#} °C") && FindText(window,$"{gpuUsage:0}%"));
             // Regression: GPU memory/power readings must not masquerade as core temperature/utilization.
             var syntheticGpu=new Snapshot {Sample=new LiveSample(DateTimeOffset.Now,0,0,0,0,0,0,
                 [new("Test GPU","GPU Memory Junction","Temperature",88,"°C","GpuNvidia"),new("Test GPU","GPU Power","Load",99,"%","GpuNvidia"),new("Test GPU","GPU Core","Temperature",42,"°C","GpuNvidia"),new("Test GPU","GPU Core","Load",17,"%","GpuNvidia")])};
@@ -162,6 +162,7 @@ public partial class App : Application
             await EnhancementChecks(window,folder,Check);
             SimulationChecks(window,folder,Check);
             await FixedShellChecks(window,folder,Check);
+            await DashboardChecks(window,folder,Check);
             window.SelectCategory("Overview");
             window.WindowState=WindowState.Normal;window.ApplyWindowModeLayout();window.UpdateLayout();
             var root=(FrameworkElement)window.Content;
