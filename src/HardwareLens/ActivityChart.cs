@@ -1,0 +1,31 @@
+using System.Windows;
+using System.Windows.Media;
+
+namespace HardwareLens;
+
+public sealed class ActivityChart : FrameworkElement
+{
+    public List<(double? Cpu, double Memory)> Samples { get; } = [];
+    public ActivityChart() { Height = 150; MinWidth = 200; }
+    public void Add(LiveSample s) { Samples.Add((s.CpuPercent, s.MemoryPercent)); if(Samples.Count > 60) Samples.RemoveAt(0); InvalidateVisual(); }
+    public void Clear() { Samples.Clear(); InvalidateVisual(); }
+    protected override void OnRender(DrawingContext dc)
+    {
+        base.OnRender(dc);
+        double w = ActualWidth, h = ActualHeight-12;
+        var grid = new Pen(new SolidColorBrush(Color.FromRgb(49,53,65)), 1);
+        for(int i=0;i<4;i++) dc.DrawLine(grid,new Point(0,i*h/3),new Point(w,i*h/3));
+        if (Samples.Count < 2) return;
+        Draw(dc, Samples.Select(s => s.Cpu).ToList(), w,h, Color.FromRgb(240,82,97));
+        Draw(dc, Samples.Select(s => (double?)s.Memory).ToList(), w,h,Color.FromRgb(151,160,189));
+    }
+    private static void Draw(DrawingContext dc, List<double?> values, double w, double h, Color color)
+    {
+        var pen = new Pen(new SolidColorBrush(color),2);
+        for(int i=1;i<values.Count;i++)
+        {
+            if (values[i-1] is not double a || values[i] is not double b || !double.IsFinite(a) || !double.IsFinite(b)) continue;
+            dc.DrawLine(pen,new Point((i-1)*w/59,h-h*Math.Clamp(a,0,100)/100),new Point(i*w/59,h-h*Math.Clamp(b,0,100)/100));
+        }
+    }
+}
