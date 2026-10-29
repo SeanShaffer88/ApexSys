@@ -16,11 +16,11 @@
   <Grid.ColumnDefinitions><ColumnDefinition Width="172"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
   <Border Background="#1D2028" BorderBrush="#2A2E38" BorderThickness="0,0,1,0">
    <DockPanel Margin="9,15,9,12">
-    <TextBlock DockPanel.Dock="Top" Text="YOUR COMPUTER" Foreground="#8F96A8" FontSize="9" Margin="9,0,0,16"/>
+    <TextBlock DockPanel.Dock="Top" Text="Your Computer" Foreground="#8F96A8" FontSize="9" Margin="9,0,0,16"/>
     <StackPanel DockPanel.Dock="Bottom" Margin="4,12,4,0">
-     <Button x:Name="DiagnosticsButton" Content="Collection notes" Click="ShowDiagnostics" HorizontalContentAlignment="Left" FontSize="11" Margin="0,0,0,10"/>
-     <TextBlock Text="LOCAL HARDWARE INSPECTION" Foreground="#8F96A8" FontSize="8"/>
-     <TextBlock Text="No account. No cloud.     v0.2.1" Foreground="#8F96A8" FontSize="10" Margin="0,7,0,0"/>
+     <Button x:Name="DiagnosticsButton" Content="Collection Notes" Click="ShowDiagnostics" HorizontalContentAlignment="Left" FontSize="11" Margin="0,0,0,10"/>
+     <TextBlock Text="Local Hardware Inspection" Foreground="#8F96A8" FontSize="8"/>
+     <TextBlock Text="No account. No cloud.     v0.2.2" Foreground="#8F96A8" FontSize="10" Margin="0,7,0,0"/>
     </StackPanel>
     <ScrollViewer><StackPanel x:Name="Navigation"/></ScrollViewer>
    </DockPanel>
@@ -29,16 +29,16 @@
    <Grid.RowDefinitions><RowDefinition x:Name="ToolbarRow" Height="46"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="28"/></Grid.RowDefinitions>
    <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <TextBlock x:Name="MachineLabel" Text="WORKSPACE / SYSTEM INFORMATION" Foreground="#969DAE" FontSize="10" VerticalAlignment="Center"/>
+    <TextBlock x:Name="MachineLabel" Text="Workspace / System Information" Foreground="#969DAE" FontSize="10" VerticalAlignment="Center"/>
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-     <Button x:Name="LiveButton" Content="Back to live" Padding="10,7" FontSize="11" Click="ReturnLive" Visibility="Collapsed" Margin="0,0,8,0"/>
-     <Button x:Name="OpenButton" Content="Open snapshot" Padding="11,7" FontSize="11" Click="OpenSnapshot" Margin="0,0,8,0" ToolTip="Open a Hardware Lens JSON snapshot"/>
-     <Button x:Name="ExportButton" Content="Export report  ↗" Padding="11,7" FontSize="11" Click="ExportReport" Background="#D94859" IsEnabled="False" ToolTip="Export inventory, identifiers, network addresses and current readings"/>
+     <Button x:Name="LiveButton" Content="Back To Live" Padding="10,7" FontSize="11" Click="ReturnLive" Visibility="Collapsed" Margin="0,0,8,0"/>
+     <Button x:Name="OpenButton" Content="Open Snapshot" Padding="11,7" FontSize="11" Click="OpenSnapshot" Margin="0,0,8,0" ToolTip="Open a Hardware Lens JSON snapshot"/>
+     <Button x:Name="ExportButton" Content="Export Report  ↗" Padding="11,7" FontSize="11" Click="ExportReport" Background="#D94859" IsEnabled="False" ToolTip="Export inventory, identifiers, network addresses and current readings"/>
     </StackPanel>
    </Grid>
    <StackPanel x:Name="PageHeader" Grid.Row="1" Margin="0,7,0,14">
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <TextBlock x:Name="PageTitle" Text="System overview" FontSize="24" FontWeight="SemiBold"/>
+     <TextBlock x:Name="PageTitle" Text="System Overview" FontSize="24" FontWeight="SemiBold"/>
      <StackPanel x:Name="PageActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
       <Button x:Name="UnitButton" Content="°C" Click="ToggleUnits" Padding="10,6" Margin="0,0,8,0" ToolTip="Switch between Celsius and Fahrenheit"/>
       <Button x:Name="PauseButton" Content="Pause" Click="TogglePause" Padding="10,6" Margin="0,0,8,0"/>

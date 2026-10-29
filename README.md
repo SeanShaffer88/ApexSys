@@ -2,6 +2,8 @@
 
 A Windows desktop hardware inspector inspired by the useful parts of Piriform Speccy, with a charcoal and red interface. Independent project; not affiliated with Piriform, CCleaner or Speccy.
 
+The **Subtle Layers** design uses differentiated panel tones, soft downward shadows, inset search, and restrained red focus highlights. Select a CPU, GPU or Memory card with the mouse or keyboard to focus it and gently dim the others; select it again to restore all cards. Metric lift respects Windows' client-area animation setting. Navigation, screen titles and section headers use Proper Case, preserving acronyms and device names.
+
 Version 0.1.1 adds a compact 900 × 680 default window and a custom dark title bar with minimize, maximize/restore and close. Drag the title bar to move the window, double-click it to maximize/restore, and drag window edges to resize. Windows keyboard shortcuts and snapping remain available. The minimum window size is 800 × 600.
 
 Version 0.2.1 fits CPU usage/temperature, GPU usage/temperature, memory usage, the complete six-row hardware summary, activity history and network throughput in the overview without scrolling, including at 800 × 600. Longer device names keep a single line and expose their full text in a tooltip; detail links open the corresponding category. The activity chart adapts to the available window height. Search results and detail pages retain scrolling.

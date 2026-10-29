@@ -39,7 +39,7 @@ public partial class MainWindow : Window
     public ActivityChart Chart => chart;
     private static Brush Brush(string hex) => (Brush)new BrushConverter().ConvertFromString(hex)!;
     private static TextBlock Text(string text, double size = 13, string color = "#EBEDF4") => new() { Text = text, FontSize = size, Foreground = Brush(color), VerticalAlignment = VerticalAlignment.Center };
-    private static Border Panel(UIElement child, Thickness? margin = null) => new() { Background = Brush("#22252E"), BorderBrush = Brush("#303440"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9), Padding = new Thickness(14), Margin = margin ?? new Thickness(0,0,0,12), Child = child };
+    private static Border Panel(UIElement child, Thickness? margin = null) => new() { Background = Brush("#222731"), BorderBrush = SurfaceBorder(), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9), Padding = new Thickness(14), Margin = margin ?? new Thickness(0,0,0,12), Child = child, Effect = SurfaceShadow() };
     public MainWindow()
     {
         InitializeComponent();
@@ -49,9 +49,9 @@ public partial class MainWindow : Window
         for (int i=0;i<Inventory.Names.Length;i++)
         {
             string name = Inventory.Names[i];
-            var button = new Button { Content = $"{icons[i]}    {name}", HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(10,8,4,8), Margin = new Thickness(0,0,0,3), FontSize = 12, Background = Brushes.Transparent };
+            var button = new Button { Content = $"{icons[i]}    {name}", HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(10,8,4,8), Margin = new Thickness(0,0,0,3), FontSize = 12, BorderBrush = Brushes.Transparent, Background = Brushes.Transparent };
             // A stretching content panel preserves left alignment inside the shared rounded template.
-            button.Content = new TextBlock { Text = $"{icons[i]}    {name}", Width = 136 };
+            button.Content = new TextBlock { Text = $"{icons[i]}    {UiLabels.Header(name)}", Width = 136 };
             button.Click += (_,_) => SelectCategory(name);
             navigation.Add(name, button); Navigation.Children.Add(button);
         }
@@ -70,7 +70,7 @@ public partial class MainWindow : Window
             if (closing) return;
             live = captured;
             if(monitor.SensorWarning is not null) live.Warnings.Add(monitor.SensorWarning);
-            if(snapshot is null) MachineLabel.Text = $"{live.Machine.ToUpperInvariant()} / SYSTEM INFORMATION";
+            if(snapshot is null) MachineLabel.Text = $"{live.Machine.ToUpperInvariant()} / System Information";
             ExportButton.IsEnabled = true; RefreshButton.IsEnabled = true;
         }
         catch (Exception e) { StatusLabel.Text = "Scan failed: " + e.Message; }
@@ -104,7 +104,7 @@ public partial class MainWindow : Window
     {
         if(Body is null) return;
         foreach(var n in navigation) { n.Value.Background = Brush(n.Key == category ? "#3B252E" : "#1D2028"); n.Value.Foreground = Brush(n.Key == category ? "#FF7B89" : "#A3AABB"); }
-        PageTitle.Text = category == "Overview" ? "System overview" : category;
+        PageTitle.Text = category == "Overview" ? "System Overview" : UiLabels.Header(category);
         PageSubtitle.Text = snapshot is not null ? $"Saved snapshot · {snapshot.Machine} · {snapshot.CapturedAt:g}" : category == "Overview" ? "A closer look at what powers your PC." : category == "Sensors" ? "Live readings reported by your hardware. Unsupported sensors stay unavailable." : "Device specifications reported by Windows.";
         if(category=="Benchmark") PageSubtitle.Text="Measure CPU and memory performance. Compare your runs on this PC.";
         if(chart.Parent is System.Windows.Controls.Panel chartParent) chartParent.Children.Remove(chart);
@@ -144,8 +144,9 @@ public partial class MainWindow : Window
         if(temps.Count==0) temps=s.Sensors.Where(x=>x.Type=="Temperature" && x.Value.HasValue && (x.Name.StartsWith("CPU",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Ryzen",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Intel Core",StringComparison.OrdinalIgnoreCase))).ToList();
         temperatureValue!.Text=temps.Count>0 ? Temperature(temps.Max(x=>x.Value!.Value)) : "Unavailable";
         temperatureValue.FontSize=temps.Count>0 ? 12 : 11;
-        temperatureHint!.Text=temps.Count>0 ? "Hottest reported CPU sensor" : snapshot is not null ? "Not recorded in this snapshot" : MonitorService.AccessWarning is { } warning ? warning.Contains("driver") ? "PawnIO driver missing · see Collection notes" : "Administrator access required" : "No compatible CPU temperature reported";
+        temperatureHint!.Text=temps.Count>0 ? "Hottest reported CPU sensor" : snapshot is not null ? "Not recorded in this snapshot" : MonitorService.AccessWarning is { } warning ? warning.Contains("driver") ? "PawnIO driver missing · see Collection Notes" : "Administrator access required" : "No compatible CPU temperature reported";
         var gpu=GpuMetrics.Select(Current);
+        RefreshGpuBadge();
         gpuTemperatureValue!.Text=gpu?.Temperature is float gpuTemp ? Temperature(gpuTemp) : "Unavailable";
         gpuTemperatureValue.FontSize=gpu?.Temperature is not null ? 12 : 11;
         gpuUsageValue!.Text=gpu?.Usage is float load ? $"{load:0.#} %" : "Unavailable";
@@ -169,7 +170,7 @@ public partial class MainWindow : Window
             foreach(var p in details)
             {
                 var row=new Grid { Margin=new Thickness(0,14,0,0) };row.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(170) });row.ColumnDefinitions.Add(new ColumnDefinition());
-                row.Children.Add(Text(p.Name,12,"#969DAE"));var value=Text(p.Value,13);Grid.SetColumn(value,1);row.Children.Add(value);stack.Children.Add(row);
+                row.Children.Add(Text(UiLabels.Header(p.Name),12,"#969DAE"));var value=Text(p.Value,13);Grid.SetColumn(value,1);row.Children.Add(value);stack.Children.Add(row);
             }
             Body.Children.Add(Panel(stack));count++;
         }
@@ -197,7 +198,7 @@ public partial class MainWindow : Window
     private void ToggleUnits(object sender,RoutedEventArgs e) { fahrenheit=!fahrenheit;UnitButton.Content=fahrenheit ? "°F" : "°C";Render(); }
     private void TogglePause(object sender,RoutedEventArgs e)
     {
-        paused=!paused;PauseButton.Content=paused ? "Resume" : "Pause";LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";
+        paused=!paused;PauseButton.Content=paused ? "Resume" : "Pause";LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";RefreshGpuBadge();
     }
     private async void Rescan(object sender,RoutedEventArgs e)
     {
@@ -211,32 +212,32 @@ public partial class MainWindow : Window
     private void ExportReport(object sender,RoutedEventArgs e)
     {
         if(Current is null)return;
-        var dialog=new SaveFileDialog { FileName=$"HardwareLens-{Current.CapturedAt:yyyyMMdd-HHmmss}",Filter="Hardware Lens snapshot (*.json)|*.json|Text report (*.txt)|*.txt|XML report (*.xml)|*.xml",DefaultExt=".json",Title="Save report · includes serial numbers and network addresses" };
+        var dialog=new SaveFileDialog { FileName=$"HardwareLens-{Current.CapturedAt:yyyyMMdd-HHmmss}",Filter="Hardware Lens snapshot (*.json)|*.json|Text report (*.txt)|*.txt|XML report (*.xml)|*.xml",DefaultExt=".json",Title="Save Report · includes serial numbers and network addresses" };
         if(dialog.ShowDialog(this)!=true)return;
         try { Reports.Save(Current,dialog.FileName);StatusLabel.Text="Saved report to "+dialog.FileName; }
-        catch(Exception ex) { MessageBox.Show(this,ex.Message,"Could not save report",MessageBoxButton.OK,MessageBoxImage.Error); }
+        catch(Exception ex) { MessageBox.Show(this,ex.Message,"Could Not Save Report",MessageBoxButton.OK,MessageBoxImage.Error); }
     }
     private void OpenSnapshot(object sender,RoutedEventArgs e)
     {
-        var dialog=new OpenFileDialog { Filter="Hardware Lens snapshot (*.json)|*.json",Title="Open Hardware Lens snapshot" };
+        var dialog=new OpenFileDialog { Filter="Hardware Lens snapshot (*.json)|*.json",Title="Open Hardware Lens Snapshot" };
         if(dialog.ShowDialog(this)!=true)return;
         try { LoadSnapshot(dialog.FileName); }
-        catch(Exception ex) { MessageBox.Show(this,ex.Message,"Could not open snapshot",MessageBoxButton.OK,MessageBoxImage.Error); }
+        catch(Exception ex) { MessageBox.Show(this,ex.Message,"Could Not Open Snapshot",MessageBoxButton.OK,MessageBoxImage.Error); }
     }
     public void LoadSnapshot(string path)
     {
         var data=Reports.Load(path);snapshot=data;chart.Clear();LiveButton.Visibility=Visibility.Visible;PauseButton.IsEnabled=false;RefreshButton.IsEnabled=false;ExportButton.IsEnabled=true;
-        MachineLabel.Text=$"{data.Machine} / SAVED SNAPSHOT";LiveLabel.Text="●  SNAPSHOT";StatusLabel.Text="Viewing saved data. Live monitoring resumes when you return to live.";Render();
+        MachineLabel.Text=$"{data.Machine} / Saved Snapshot";LiveLabel.Text="●  SNAPSHOT";StatusLabel.Text="Viewing saved data. Live monitoring resumes when you return to live.";Render();
     }
     private async void ReturnLive(object sender,RoutedEventArgs e)
     {
-        snapshot=null;chart.Clear();LiveButton.Visibility=Visibility.Collapsed;PauseButton.IsEnabled=true;RefreshButton.IsEnabled=live is not null;MachineLabel.Text=$"{Environment.MachineName.ToUpperInvariant()} / SYSTEM INFORMATION";
+        snapshot=null;chart.Clear();LiveButton.Visibility=Visibility.Collapsed;PauseButton.IsEnabled=true;RefreshButton.IsEnabled=live is not null;MachineLabel.Text=$"{Environment.MachineName.ToUpperInvariant()} / System Information";
         LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";Render();await Poll();
     }
     private void ShowDiagnostics(object sender,RoutedEventArgs e)
     {
         var notes=Current?.Warnings.ToList() ?? [];
         if(monitor.SensorWarning is not null && snapshot is null && !notes.Contains(monitor.SensorWarning))notes.Add(monitor.SensorWarning);
-        MessageBox.Show(this,notes.Count>0 ? string.Join("\n\n",notes) : "No collection errors were reported.\n\nHardware and Windows permissions determine which sensors are available. Windows device status is not a full S.M.A.R.T. health assessment.\n\nHardware Lens is an independent app inspired by Speccy; it is not affiliated with Piriform or CCleaner.","Collection notes",MessageBoxButton.OK,MessageBoxImage.Information);
+        MessageBox.Show(this,notes.Count>0 ? string.Join("\n\n",notes) : "No collection errors were reported.\n\nHardware and Windows permissions determine which sensors are available. Windows device status is not a full S.M.A.R.T. health assessment.\n\nHardware Lens is an independent app inspired by Speccy; it is not affiliated with Piriform or CCleaner.","Collection Notes",MessageBoxButton.OK,MessageBoxImage.Information);
     }
 }

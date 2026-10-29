@@ -21,11 +21,11 @@ public partial class MainWindow
     public BenchmarkResult? LatestBenchmark => benchmarkSelected;
     private void RenderBenchmark()
     {
-        var intro=new StackPanel();intro.Children.Add(Text("CPU + memory benchmark",17));
+        var intro=new StackPanel();intro.Children.Add(Text("CPU + Memory Benchmark",17));
         var description=Text("Three measured tests: single-thread SHA-256, all-thread SHA-256, and a 32 MiB memory copy. Higher throughput is better. Close other busy apps for more consistent comparisons.",12,"#A0A8BA");description.Margin=new Thickness(0,12,0,12);intro.Children.Add(description);
         intro.Children.Add(Text("Uses all logical processors during the multi-thread test. Memory-copy results include CPU and cache effects; they are not a measurement of raw DRAM bandwidth.",11,"#969DAE"));
         var actions=new StackPanel {Orientation=Orientation.Horizontal,Margin=new Thickness(0,18,0,12)};
-        benchmarkStartButton=new Button {Content="Start benchmark",Background=Brush("#D94859"),IsEnabled=!benchmarkRunning && snapshot is null && live is not null,Name="BenchmarkStartButton"};
+        benchmarkStartButton=new Button {Content="Start Benchmark",Background=Brush("#D94859"),IsEnabled=!benchmarkRunning && snapshot is null && live is not null,Name="BenchmarkStartButton"};
         benchmarkStartButton.Click+=async (_,_)=>await RunBenchmarkAsync();actions.Children.Add(benchmarkStartButton);
         benchmarkCancelButton=new Button {Content="Cancel",Margin=new Thickness(8,0,0,0),IsEnabled=benchmarkRunning};benchmarkCancelButton.Click+=(_,_)=>CancelBenchmark();actions.Children.Add(benchmarkCancelButton);intro.Children.Add(actions);
         benchmarkProgressBar=new ProgressBar {Minimum=0,Maximum=100,Value=benchmarkPercent,Height=5,Foreground=Brush("#F05261"),Background=Brush("#353A48"),BorderThickness=new Thickness(0)};intro.Children.Add(benchmarkProgressBar);
@@ -47,10 +47,10 @@ public partial class MainWindow
                 var values=new StackPanel();values.Children.Add(Text(memory ? $"{m.MegabytesPerSecond/1000:0.00} GB/s" : $"{m.MegabytesPerSecond:N1} MB/s",19));
                 if(baseline is not null) values.Children.Add(Text($"{(m.MegabytesPerSecond/baseline.MegabytesPerSecond-1)*100:+0.0;-0.0;0.0}% vs prior run",10,"#969DAE"));Grid.SetColumn(values,1);row.Children.Add(values);summary.Children.Add(row);
             }
-            Row("Single-thread CPU · SHA-256",result.SingleThread,previous?.SingleThread);
-            Row("Multi-thread CPU · SHA-256",result.MultiThread,previous?.MultiThread);
-            Row("Memory copy · 32 MiB buffer",result.MemoryCopy,previous?.MemoryCopy,true);
-            var export=new Button {Content="Export result JSON",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,18,0,0)};
+            Row("Single-Thread CPU · SHA-256",result.SingleThread,previous?.SingleThread);
+            Row("Multi-Thread CPU · SHA-256",result.MultiThread,previous?.MultiThread);
+            Row("Memory Copy · 32 MiB Buffer",result.MemoryCopy,previous?.MemoryCopy,true);
+            var export=new Button {Content="Export Result JSON",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,18,0,0)};
             export.Click+=(_,_)=>
             {
                 var dialog=new SaveFileDialog {Filter="Benchmark result (*.json)|*.json",FileName=$"HardwareLens-Benchmark-{result.CompletedAt:yyyyMMdd-HHmmss}.json"};
@@ -60,7 +60,7 @@ public partial class MainWindow
             };
             summary.Children.Add(export);Body.Children.Add(Panel(summary));
         }
-        var historyPanel=new StackPanel();historyPanel.Children.Add(Text($"Run history · {history.Count} saved",14));
+        var historyPanel=new StackPanel();historyPanel.Children.Add(Text($"Run History · {history.Count} saved",14));
         historyPanel.Children.Add(Text("Stored locally · last 50 runs · compare only the same benchmark version and similar test conditions.",11,"#969DAE"));
         foreach(var item in history)
         {

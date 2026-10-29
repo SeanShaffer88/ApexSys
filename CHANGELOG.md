@@ -1,5 +1,14 @@
 # Changes
 
+## 0.2.2
+
+- Apply the selected Subtle Layers design: gently differentiated panel tones, soft downward shadows, inset search, raised tooltips, and restrained focus lighting.
+- Select CPU, GPU or Memory cards with mouse or keyboard to lift the active card and dim peer cards; select again to clear focus.
+- Keep the overlap badge accurate for live, paused and saved readings.
+- Add translucent CPU and memory areas to activity history without changing the measured data.
+- Use Proper Case for navigation, screen titles, section headers and dialog titles while preserving acronyms and device names.
+- Retain the complete no-scroll overview at the 800 × 600 minimum.
+
 ## 0.2.1
 
 - Fit the complete overview at both 900 × 680 and the 800 × 600 minimum without scrolling.

@@ -65,6 +65,10 @@ public partial class App : Application
             Check("Caption restore button",window.WindowState==WindowState.Normal && Math.Abs(window.Width-900)<2 && Math.Abs(window.Height-680)<2);
             foreach(var c in Inventory.Names) { window.SelectCategory(c);window.UpdateLayout(); }
             Check("All thirteen navigation views render",true);
+            window.SelectCategory("Operating system");
+            Check("Screen headers use Proper Case without changing category keys",((TextBlock)window.FindName("PageTitle")).Text=="Operating System");
+            var nav=(StackPanel)window.FindName("Navigation");
+            Check("Navigation labels use Proper Case",nav.Children.OfType<Button>().Any(b=>b.Content is TextBlock t && t.Text.Contains("Optical Drives")) && nav.Children.OfType<Button>().Any(b=>b.Content is TextBlock t && t.Text.Contains("Operating System")));
             var search=(TextBox)window.FindName("SearchBox");
             window.SelectCategory("Processor");search.Text="model";window.UpdateLayout();
             Check("Search finds known property",FindText(window,"Model"));
@@ -74,6 +78,7 @@ public partial class App : Application
             var pause=(Button)window.FindName("PauseButton");pause.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var frozen=s.Sample?.Time;await Task.Delay(2100);await window.Poll();
             Check("Pause freezes sample",s.Sample?.Time==frozen);
+            Check("Metric badge reflects paused readings",FindText(window,"Paused"));
             pause.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var unit=(Button)window.FindName("UnitButton");unit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Check("Fahrenheit unit toggle",unit.Content?.ToString()=="°F");unit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -89,6 +94,7 @@ public partial class App : Application
             Check("Malformed snapshot rejected",rejected);
             window.LoadSnapshot(json);await window.Poll();window.UpdateLayout();
             Check("Opening snapshot freezes saved view",window.IsSnapshot && window.Current?.CapturedAt==loaded.CapturedAt);
+            Check("Metric badge identifies saved readings",FindText(window,"Saved"));
             window.SelectCategory("Overview");window.UpdateLayout();await Task.Delay(200);
             SaveScreenshot(window,Path.Combine(folder,"overview.png"));
             window.SelectCategory("Sensors");window.UpdateLayout();await Task.Delay(200);
@@ -105,6 +111,15 @@ public partial class App : Application
             }
             SaveScreenshot(window,Path.Combine(folder,"live-overview.png"));
             Check("Overview fits default window without scrolling",window.OverviewFitsViewport);
+            Check("Search remains compact after inset styling",((TextBox)window.FindName("SearchBox")).ActualHeight<=36);
+            Check("Overview section headers use Proper Case",FindText(window,"System Overview") && FindText(window,"Hardware Summary") && FindText(window,"Memory"));
+            var tiles=Descendants<System.Windows.Controls.Primitives.ToggleButton>(window).Where(t=>System.Windows.Automation.AutomationProperties.GetName(t).EndsWith(" Metrics")).ToList();
+            var cpuTile=tiles.Single(t=>System.Windows.Automation.AutomationProperties.GetName(t)=="CPU Metrics");
+            cpuTile.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Check("Metric selection raises focus and dims peer cards",cpuTile.IsChecked==true && tiles.Where(t=>t!=cpuTile).All(t=>t.Opacity<1));
+            window.UpdateLayout();SaveScreenshot(window,Path.Combine(folder,"focused-overview.png"));
+            cpuTile.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Check("Selecting the focused metric again restores peer contrast",tiles.All(t=>t.IsChecked==false && t.Opacity==1));
             var actualGpu=GpuMetrics.Select(s);
             if(actualGpu?.Temperature is float gpuTemperature && actualGpu.Usage is float gpuUsage)
                 Check("Overview shows actual GPU core temperature and usage",FindText(window,$"{gpuTemperature:0.#} °C") && FindText(window,$"{gpuUsage:0.#} %"));
@@ -163,6 +178,15 @@ public partial class App : Application
         if(root is TextBlock t && t.Text==text)return true;
         for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++)if(FindText(VisualTreeHelper.GetChild(root,i),text))return true;
         return false;
+    }
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T:DependencyObject
+    {
+        for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++)
+        {
+            var child=VisualTreeHelper.GetChild(root,i);
+            if(child is T typed)yield return typed;
+            foreach(var descendant in Descendants<T>(child))yield return descendant;
+        }
     }
     private static void SaveScreenshot(Window window,string path)
     {
