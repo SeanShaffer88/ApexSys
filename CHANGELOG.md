@@ -1,5 +1,13 @@
 # Changes
 
+## 0.5.0 Alpha
+
+- Adapt the supplied telemetry-suite design into seven native WPF simulation pages with charcoal, deep red and white styling; retain AS Monogram and real monitoring.
+- Expand fictional hardware inspectors and structured CPU/GPU/RAM/power/cooling metrics.
+- Add schema/model 2 with immutable timestamped 30-second telemetry, four native charts, deterministic component/composite indices and functional comparison filters.
+- Add phase progress/checklist, summary/peaks/duration, dedicated mutually exclusive stress, 85 °C warning, private clipboard diagnostics and bounded status notices.
+- Preserve old simulation history, live data isolation, privacy, native audio cleanup and installer upgrade identity. Development artifacts only; no tag or release.
+
 ## 0.4.0
 
 - Rename application, executable, packages and private GitHub repository to ApexSys; apply selected AS Monogram icon.

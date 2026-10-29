@@ -1,5 +1,17 @@
 # ApexSys
 
+## 0.5.0 Alpha · Native Telemetry Suite
+
+Development artifacts only: no 0.5.0 tag or GitHub release is published. The existing 0.4.0 release is preserved. This version adapts the supplied telemetry-suite reference into native WPF using the selected AS Monogram, Subtle Layers, dark charcoal, deep red accents and white text. It does not embed or execute React/TSX.
+
+Simulation Lab now has seven pages: System Overview, CPU Inspector, GPU & Graphics, Memory & Storage, Telemetry, Benchmarks and Stress. The coherent fictional 8-core/16-thread profile supplies structured usage, thermals, clocks, power, RAM, cooling and illustrative PSU load, plus expanded CPU cache, GPU, DIMM, NVMe, motherboard and OS profile details. Unsupported reference claims and fake host verification are omitted. Live monitoring remains the default and simulation stays isolated.
+
+Model/schema 2 adds timestamped telemetry at a declared 120 ms logical cadence, retaining at most 30 modeled seconds. Four native charts show CPU temperature, GPU temperature, CPU/GPU power and clocks, with units, elapsed-time axes and solid crimson/dashed silver series. Logical time and deterministic indices are independent of frame speed. Stress now heats by 0.12 °C per logical tick, warns at 85 °C and latches at exactly 93.5 °C.
+
+Five phase results produce CPU (60% IPC + 40% memory), GPU (50% rays + 50% raster), memory and storage indices. Composite weights are CPU 35%, GPU 35%, memory 20%, storage 10%. All/CPU/GPU/Memory filters control comparative bars based on explicitly invented coefficients. No measured baseline or population percentile is claimed. Benchmarks show checklist, phase/overall progress, bounded console, illustrative scene and peak/duration summary; the separate Stress page provides start/abort/reset and current/peak metrics.
+
+Copy Diagnostics Text uses the Windows clipboard and includes only modeled mode/profile/telemetry/results/methodology. JSON exports and separate simulation history remain compatible with older schema-one runs; missing new historical fields stay zero rather than being fabricated. No hardware benchmark, driver, DX12 verification, disk workload or network call is introduced by simulation.
+
 ## Simulation Lab · 0.4.0
 
 The app and executable are now **ApexSys**. Real monitoring remains the default. Select **Simulation Lab** for an isolated fictional Zen 5-inspired 8-core/16-thread and Ada-style 24 GB profile. A persistent **Simulation — Modeled Data** banner and **Return To Live** control distinguish it from real hardware readings. Live sensor collection pauses during simulation; simulation never feeds real temperature alerts or measured benchmark history.

@@ -21,7 +21,7 @@
      <Button x:Name="ToolsButton" Content="Tools  ▾" Click="OpenTools" FontSize="11" Margin="0,0,0,8"/>
      <Button x:Name="DiagnosticsButton" Content="Collection Notes" Click="ShowDiagnostics" HorizontalContentAlignment="Left" FontSize="11" Margin="0,0,0,10"/>
      <TextBlock Text="Local Hardware Inspection" Foreground="#8F96A8" FontSize="8"/>
-     <TextBlock Text="No account. No cloud.     v0.4.0" Foreground="#8F96A8" FontSize="10" Margin="0,7,0,0"/>
+     <TextBlock Text="No cloud.     v0.5.0 alpha" Foreground="#8F96A8" FontSize="10" Margin="0,7,0,0"/>
     </StackPanel>
     <ScrollViewer><StackPanel x:Name="Navigation"/></ScrollViewer>
    </DockPanel>
