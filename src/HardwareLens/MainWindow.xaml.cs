@@ -74,6 +74,7 @@ public partial class MainWindow : Window
             var captured = await Task.Run(() => { var result = Inventory.Capture(); monitor.Initialize(); return result; });
             if (closing) return;
             live = captured;
+            AddDashboardEvent("Monitoring Started","Sensors","Active");
             if(monitor.SensorWarning is not null) live.Warnings.Add(monitor.SensorWarning);
             if(snapshot is null) MachineLabel.Text = $"{live.Machine.ToUpperInvariant()} / System Information";
             ExportButton.IsEnabled = true; RefreshButton.IsEnabled = true;
@@ -93,7 +94,7 @@ public partial class MainWindow : Window
             var sample = await Task.Run(monitor.Read);
             if (closing || paused || snapshot is not null || IsSimulation) return;
             live.Sample = sample; live.CapturedAt = sample.Time;
-            chart.Add(sample);RecordTelemetry(sample);UpdateSharedHeader();UpdateDenseOverview();
+            chart.Add(sample);RecordTelemetry(sample);dashboardEvents.ObserveMemory(sample);UpdateSharedHeader();UpdateDenseOverview();UpdateDashboardOverview();
             if(category == "Overview" && string.IsNullOrWhiteSpace(SearchBox.Text)) UpdateMetrics();
             else if(category == "Sensors") UpdateSensorView(sample);
             LiveLabel.Text = $"●  Live · {timer.Interval.TotalSeconds:0} Sec";
@@ -112,6 +113,7 @@ public partial class MainWindow : Window
         if(Body is null) return;
         if(IsSimulation){RenderSimulation();return;}
         foreach(var n in navigation) { n.Value.Background = Brush(n.Key == category ? "#681824" : "#08080A"); n.Value.Foreground = Brush(n.Key == category ? "#D48690" : "#A3AABB"); }
+        UpdateDashboardNavigation();
         PageTitle.Text = category == "Overview" ? "System Overview" : UiLabels.Header(category);
         PageSubtitle.Text = snapshot is not null ? $"Saved snapshot · {snapshot.Machine} · {snapshot.CapturedAt:g}" : category == "Overview" ? "A closer look at what powers your PC." : category == "Sensors" ? "Live readings reported by your hardware. Unsupported sensors stay unavailable." : "Device specifications reported by Windows.";
         if(category=="Benchmark") PageSubtitle.Text="Measure CPU and memory performance. Compare your runs on this PC.";
@@ -144,7 +146,7 @@ public partial class MainWindow : Window
         return list[0].Name;
     }
     private string Temperature(float value) => fahrenheit ? $"{value*1.8+32:0.#} °F" : $"{value:0.#} °C";
-    private void UpdateMetrics()=>UpdateDenseOverview();
+    private void UpdateMetrics()=>UpdateDashboardOverview();
     private void LegacyRenderDetails(IEnumerable<Category> categories)
     {
         int count=0;string query=SearchBox.Text.Trim();
@@ -200,7 +202,7 @@ public partial class MainWindow : Window
     private void ToggleUnits(object sender,RoutedEventArgs e) { fahrenheit=!fahrenheit;settings.Fahrenheit=fahrenheit;try{settings.Save();}catch(Exception ex){StatusLabel.Text=ex.Message;}UnitButton.Content=fahrenheit ? "°F" : "°C";Render(); }
     private void TogglePause(object sender,RoutedEventArgs e)
     {
-        paused=!paused;PauseButton.Content=paused ? "Resume" : "Pause";LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";
+        paused=!paused;AddDashboardEvent(paused ? "Monitoring Paused" : "Monitoring Resumed","Manual",paused ? "Paused" : "Active");PauseButton.Content=paused ? "Resume" : "Pause";LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";
     }
     private async void Rescan(object sender,RoutedEventArgs e)
     {
@@ -217,7 +219,7 @@ public partial class MainWindow : Window
         if(Current is null)return;
         var dialog=new SaveFileDialog { FileName=$"ApexSys-{Current.CapturedAt:yyyyMMdd-HHmmss}",Filter="ApexSys snapshot (*.json)|*.json|Text report (*.txt)|*.txt|XML report (*.xml)|*.xml",DefaultExt=".json",Title=settings.RedactReports ? "Save Privacy-Safe Report" : "Save Full Report · Includes Identifiers" };
         if(dialog.ShowDialog(this)!=true)return;
-        try { var report=ReportSnapshot();Reports.Save(settings.RedactReports ? SnapshotTools.Redact(report) : report,dialog.FileName);StatusLabel.Text="Saved report to "+dialog.FileName; }
+        try { SaveReportTo(dialog.FileName);StatusLabel.Text="Saved report to "+dialog.FileName; }
         catch(Exception ex) { MessageBox.Show(this,ex.Message,"Could Not Save Report",MessageBoxButton.OK,MessageBoxImage.Error); }
     }
     private void OpenSnapshot(object sender,RoutedEventArgs e)
@@ -229,12 +231,12 @@ public partial class MainWindow : Window
     }
     public void LoadSnapshot(string path)
     {
-        var data=Reports.Load(path);snapshot=data;chart.Clear();LiveButton.Visibility=Visibility.Visible;PauseButton.IsEnabled=false;RefreshButton.IsEnabled=false;ExportButton.IsEnabled=true;
+        var data=Reports.Load(path);AddDashboardEvent("Snapshot Opened","Snapshot","Frozen");snapshot=data;chart.Clear();LiveButton.Visibility=Visibility.Visible;PauseButton.IsEnabled=false;RefreshButton.IsEnabled=false;ExportButton.IsEnabled=true;
         MachineLabel.Text=$"{data.Machine} / Saved Snapshot";LiveLabel.Text="●  SNAPSHOT";StatusLabel.Text="Viewing saved data. Live monitoring resumes when you return to live.";Render();
     }
     private async void ReturnLive(object sender,RoutedEventArgs e)
     {
-        snapshot=null;chart.Clear();LiveButton.Visibility=Visibility.Collapsed;PauseButton.IsEnabled=true;RefreshButton.IsEnabled=live is not null;MachineLabel.Text=$"{Environment.MachineName.ToUpperInvariant()} / System Information";
+        snapshot=null;AddDashboardEvent("Returned To Live","Sensors","Active");chart.Clear();LiveButton.Visibility=Visibility.Collapsed;PauseButton.IsEnabled=true;RefreshButton.IsEnabled=live is not null;MachineLabel.Text=$"{Environment.MachineName.ToUpperInvariant()} / System Information";
         LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";StatusLabel.Text="Live Monitoring resumed.";Render();await Poll();
     }
     private void ShowDiagnostics(object sender,RoutedEventArgs e)

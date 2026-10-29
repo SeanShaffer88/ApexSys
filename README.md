@@ -1,5 +1,15 @@
 # ApexSys
 
+## Development Dashboard Update
+
+The live Overview now uses the charcoal and crimson dashboard concept: four real CPU usage, CPU temperature, usable-memory and selected-GPU cards; timestamped CPU/GPU temperature history; resource usage; memory attention; and the three most recent actual session events. The AS monogram and native WPF implementation remain. Grouped Hardware, Telemetry, Benchmarks, and Reports And Tools menus retain access to every inventory and advanced view. Simulation Lab retains its separate instrument console and permanent modeled-data labeling.
+
+History ranges cover the last 60 seconds, five minutes, or all retained samples (at most 600). CPU temperature peaks come from that selected history. GPU history stays attached to the currently selected adapter and leaves gaps when its sensors are absent. Missing or invalid readings say Unavailable and do not become zero-valued measurements. Frozen snapshots use only their captured reading, never the host's live history. Celsius/Fahrenheit applies to both the cards and chart. Refresh labels reflect the existing active/inactive/minimized 2/5/15-second polling policy and fixed polling settings.
+
+Attention highlights usable memory at or above 80% and links to actual memory details. Missing thermal sensors link to Sensor Setup. This local dashboard message does not imply an OS notification or manufacturer thermal limit. Recent Events records actual monitoring, pause/resume, snapshot actions, successful report saves, and memory threshold transitions; it is session-only and bounded to 30 entries, with three shown. Snapshot views show an explicit frozen-reading entry. No accounts, telemetry, new dependencies, driver installation, or synthetic live readings are added.
+
+The fixed 1240 × 720 normal window and maximize/restore behavior remain. This is an unsigned alpha development build; no tag or release is created.
+
 ## 0.6.0 Alpha · Monolithic Desktop Console
 
 Both Live Monitoring (the startup default) and Simulation now share a full-width black instrument-console shell: AS Monogram, compact telemetry/header controls, two horizontal navigation rows, integrated hardware columns, one row of up to 16 vertical processor meters, status cells and thermal/system-profile sections. Near-black surfaces, deeper crimson and white text replace the earlier floating-card/sidebar layout. The actual CPU/memory usage history remains available under **Usage**, with its solid crimson CPU / dashed silver memory legend.
