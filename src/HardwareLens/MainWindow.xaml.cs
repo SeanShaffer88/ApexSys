@@ -3,12 +3,28 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using System.Windows.Automation;
 using Microsoft.Win32;
 
 namespace HardwareLens;
 
 public partial class MainWindow : Window
 {
+    private void MinimizeWindow(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+    private void MaximizeWindow(object sender, RoutedEventArgs e)
+    {
+        if(WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+    private void CloseWindow(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(this);
+    private void WindowStateChanged(object? sender, EventArgs e)
+    {
+        if(MaximizeGlyph is null) return;
+        bool maximized = WindowState == WindowState.Maximized;
+        MaximizeGlyph.Text = maximized ? "\uE923" : "\uE922";
+        MaximizeButton.ToolTip = maximized ? "Restore" : "Maximize";
+        AutomationProperties.SetName(MaximizeButton, maximized ? "Restore" : "Maximize");
+    }
     private readonly MonitorService monitor = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly Dictionary<string, Button> navigation = [];
@@ -23,7 +39,7 @@ public partial class MainWindow : Window
     public ActivityChart Chart => chart;
     private static Brush Brush(string hex) => (Brush)new BrushConverter().ConvertFromString(hex)!;
     private static TextBlock Text(string text, double size = 13, string color = "#EBEDF4") => new() { Text = text, FontSize = size, Foreground = Brush(color), VerticalAlignment = VerticalAlignment.Center };
-    private static Border Panel(UIElement child, Thickness? margin = null) => new() { Background = Brush("#22252E"), BorderBrush = Brush("#303440"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(11), Padding = new Thickness(22), Margin = margin ?? new Thickness(0,0,0,16), Child = child };
+    private static Border Panel(UIElement child, Thickness? margin = null) => new() { Background = Brush("#22252E"), BorderBrush = Brush("#303440"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9), Padding = new Thickness(14), Margin = margin ?? new Thickness(0,0,0,12), Child = child };
     public MainWindow()
     {
         InitializeComponent();
@@ -33,9 +49,9 @@ public partial class MainWindow : Window
         for (int i=0;i<Inventory.Names.Length;i++)
         {
             string name = Inventory.Names[i];
-            var button = new Button { Content = $"{icons[i]}    {name}", HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(15,11,5,11), Margin = new Thickness(0,0,0,4), FontSize = 13, Background = Brushes.Transparent };
+            var button = new Button { Content = $"{icons[i]}    {name}", HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(10,8,4,8), Margin = new Thickness(0,0,0,3), FontSize = 12, Background = Brushes.Transparent };
             // A stretching content panel preserves left alignment inside the shared rounded template.
-            button.Content = new TextBlock { Text = $"{icons[i]}    {name}", Width = 158 };
+            button.Content = new TextBlock { Text = $"{icons[i]}    {name}", Width = 136 };
             button.Click += (_,_) => SelectCategory(name);
             navigation.Add(name, button); Navigation.Children.Add(button);
         }
@@ -101,29 +117,29 @@ public partial class MainWindow : Window
         (Border Card,TextBlock Value,TextBlock Hint) Metric(string title)
         {
             var stack = new StackPanel(); stack.Children.Add(Text(title,10,"#A0A7B9"));
-            var value = Text("—",34); value.Margin = new Thickness(0,12,0,10); stack.Children.Add(value);
+            var value = Text("—",28); value.Margin = new Thickness(0,9,0,7); stack.Children.Add(value);
             var hint = Text("Waiting for first reading",11,"#969DAE"); stack.Children.Add(hint);
-            return (Panel(stack,new Thickness(0,0,12,16)),value,hint);
+            return (Panel(stack,new Thickness(0,0,8,12)),value,hint);
         }
         var cpu = Metric("CPU UTILIZATION"); cpuValue=cpu.Value; cpu.Hint.Text = "Across all logical processors";
         var mem = Metric("MEMORY IN USE"); memoryValue=mem.Value; memoryHint=mem.Hint;
         var temp = Metric("CPU TEMPERATURE"); temperatureValue=temp.Value; temperatureHint=temp.Hint;
         metrics.Children.Add(cpu.Card); Grid.SetColumn(mem.Card,1);metrics.Children.Add(mem.Card);Grid.SetColumn(temp.Card,2);metrics.Children.Add(temp.Card);
         Body.Children.Add(metrics);
-        var activityGrid = new Grid();activityGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.7,GridUnitType.Star) });activityGrid.ColumnDefinitions.Add(new ColumnDefinition());
-        var activity = new StackPanel(); var head = new DockPanel();head.Children.Add(Text("Activity",16)); var legend = Text("CPU  /  MEMORY · 60 SAMPLES",10,"#9DA5BA"); legend.HorizontalAlignment=HorizontalAlignment.Right;head.Children.Add(legend);activity.Children.Add(head);
-        chart.Margin = new Thickness(0,22,0,12);activity.Children.Add(chart);
+        var activityGrid = new Grid();activityGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5,GridUnitType.Star) });activityGrid.ColumnDefinitions.Add(new ColumnDefinition());
+        var activity = new StackPanel(); var head = new DockPanel();head.Children.Add(Text("Activity",14)); var legend = Text("CPU / MEMORY",9,"#9DA5BA"); legend.HorizontalAlignment=HorizontalAlignment.Right;head.Children.Add(legend);activity.Children.Add(head);
+        chart.Margin = new Thickness(0,14,0,8);activity.Children.Add(chart);
         activity.Children.Add(Text(snapshot is null ? "CPU in red · memory in gray · 2-second sampling" : "Snapshot view · historical chart is not recorded",10,"#969DAE"));
-        activityGrid.Children.Add(Panel(activity,new Thickness(0,0,16,16)));
-        var glance = new StackPanel();glance.Children.Add(Text("At a glance",16));
+        activityGrid.Children.Add(Panel(activity,new Thickness(0,0,12,12)));
+        var glance = new StackPanel();glance.Children.Add(Text("At a glance",14));
         void Glance(string label,string value) { var l=Text(label,10,"#969DAE");l.Margin=new Thickness(0,17,0,5);glance.Children.Add(l);glance.Children.Add(Text(value,12)); }
         Glance("PROCESSOR",First("Processor")); Glance("OPERATING SYSTEM",First("Operating system"));
         var netLabel = Text("NETWORK · RECEIVE / SEND",10,"#969DAE");netLabel.Margin = new Thickness(0,17,0,5);glance.Children.Add(netLabel);netValue=Text("—",12);glance.Children.Add(netValue);
         var glancePanel=Panel(glance);Grid.SetColumn(glancePanel,1);activityGrid.Children.Add(glancePanel);Body.Children.Add(activityGrid);
-        var inventory = new StackPanel();inventory.Children.Add(Text("Hardware inventory",16));
+        var inventory = new StackPanel();inventory.Children.Add(Text("Hardware inventory",14));
         foreach(var name in new[]{"Processor","Memory","Motherboard","Graphics","Storage","Operating system"})
         {
-            var row=new Grid { Margin = new Thickness(0,18,0,0) }; row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(145) });row.ColumnDefinitions.Add(new ColumnDefinition());row.ColumnDefinitions.Add(new ColumnDefinition { Width=GridLength.Auto });
+            var row=new Grid { Margin = new Thickness(0,12,0,0) }; row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });row.ColumnDefinitions.Add(new ColumnDefinition());row.ColumnDefinitions.Add(new ColumnDefinition { Width=GridLength.Auto });
             row.Children.Add(Text(name,12,"#969DAE"));var value=Text(First(name),13);Grid.SetColumn(value,1);row.Children.Add(value);
             var button=new Button { Content="View  →",Padding=new Thickness(10,5,10,5),FontSize=11,Margin=new Thickness(12,0,0,0) };button.Click+=(_,_)=>SelectCategory(name);Grid.SetColumn(button,2);row.Children.Add(button);inventory.Children.Add(row);
         }
@@ -149,7 +165,7 @@ public partial class MainWindow : Window
         // Hardware monitor and WMI names can differ slightly, so also recognize explicit CPU sensor labels.
         if(temps.Count==0) temps=s.Sensors.Where(x=>x.Type=="Temperature" && x.Value.HasValue && (x.Name.StartsWith("CPU",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Ryzen",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Intel Core",StringComparison.OrdinalIgnoreCase))).ToList();
         temperatureValue!.Text=temps.Count>0 ? Temperature(temps.Max(x=>x.Value!.Value)) : "Unavailable";
-        temperatureValue.FontSize=temps.Count>0 ? 34 : 22;
+        temperatureValue.FontSize=temps.Count>0 ? 28 : 20;
         temperatureHint!.Text=temps.Count>0 ? "Hottest reported CPU sensor" : "Sensor not exposed or access restricted";
         if(netValue is not null) netValue.Text=$"↓ {Inventory.Bytes((ulong)Math.Max(0,s.ReceiveBytesPerSecond))}/s   ↑ {Inventory.Bytes((ulong)Math.Max(0,s.SendBytesPerSecond))}/s";
     }
@@ -168,7 +184,7 @@ public partial class MainWindow : Window
             DockPanel.SetDock(copy,Dock.Right);header.Children.Add(copy);header.Children.Add(Text(d.Name,16));stack.Children.Add(header);
             foreach(var p in details)
             {
-                var row=new Grid { Margin=new Thickness(0,14,0,0) };row.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(210) });row.ColumnDefinitions.Add(new ColumnDefinition());
+                var row=new Grid { Margin=new Thickness(0,14,0,0) };row.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(170) });row.ColumnDefinitions.Add(new ColumnDefinition());
                 row.Children.Add(Text(p.Name,12,"#969DAE"));var value=Text(p.Value,13);Grid.SetColumn(value,1);row.Children.Add(value);stack.Children.Add(row);
             }
             Body.Children.Add(Panel(stack));count++;

@@ -8,7 +8,10 @@ import zipfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
-portable = root / 'artifacts' / 'portable'
+version = ET.parse(root / 'src/HardwareLens/HardwareLens.csproj').findtext('.//Version')
+portable = root / 'artifacts' / ('portable-' + version)
+if not portable.exists():
+    portable = root / 'artifacts' / 'portable'
 assets = json.loads((root / 'src/HardwareLens/obj/project.assets.json').read_text(encoding='utf-8'))
 package_roots = [Path(p) for p in assets['packageFolders']]
 licenses = portable / 'licenses'
@@ -66,7 +69,7 @@ for filename in ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']:
     shutil.copy2(root / filename, portable / filename)
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-archive = out / 'HardwareLens-0.1.0-win-x64.zip'
+archive = out / f'HardwareLens-{version}-win-x64.zip'
 with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
     for file in portable.rglob('*'):
         if file.is_file() and file.suffix != '.pdb':

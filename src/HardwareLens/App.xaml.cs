@@ -22,6 +22,7 @@ public partial class App : Application
         var window=new MainWindow();MainWindow=window;
         if(e.Args.Length>=2 && e.Args[0]=="--self-test")
         {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
             string folder=Path.GetFullPath(e.Args[1]);
             window.Loaded+=async (_,_)=>await RunSelfTest(window,folder);
         }
@@ -44,6 +45,18 @@ public partial class App : Application
             Check("CPU sample after warmup",s.Sample?.CpuPercent is >=0 and <=100);
             Check("Invalid zero temperature readings excluded",s.Sample!.Sensors.Where(x=>x.Type=="Temperature").All(x=>x.Value is >0 and <=150));
             Check("Dark window palette",window.Background is SolidColorBrush {Color: var bg} && bg==Color.FromRgb(23,25,31));
+            Check("Compact default window",window.Width==900 && window.Height==680);
+            Check("Custom caption and resize chrome",window.WindowStyle==WindowStyle.None && System.Windows.Shell.WindowChrome.GetWindowChrome(window)?.CaptionHeight==36 && window.ResizeMode==ResizeMode.CanResize);
+            var minimize=(Button)window.FindName("MinimizeButton");
+            var maximize=(Button)window.FindName("MaximizeButton");
+            minimize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
+            Check("Caption minimize button",window.WindowState==WindowState.Minimized);
+            SystemCommands.RestoreWindow(window);await Task.Delay(200);
+            maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
+            Check("Caption maximize button",window.WindowState==WindowState.Maximized);
+            Check("Maximized caption changes to restore",maximize.ToolTip?.ToString()=="Restore");
+            maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
+            Check("Caption restore button",window.WindowState==WindowState.Normal && Math.Abs(window.Width-900)<2 && Math.Abs(window.Height-680)<2);
             foreach(var c in Inventory.Names) { window.SelectCategory(c);window.UpdateLayout(); }
             Check("All twelve navigation views render",true);
             var search=(TextBox)window.FindName("SearchBox");
@@ -78,6 +91,17 @@ public partial class App : Application
             Check("Return to live clears snapshot",!window.IsSnapshot);
             window.SelectCategory("Overview");window.UpdateLayout();await Task.Delay(200);
             SaveScreenshot(window,Path.Combine(folder,"live-overview.png"));
+            window.Width=800;window.Height=600;window.UpdateLayout();
+            var root=(FrameworkElement)window.Content;
+            bool Fits(string name)
+            {
+                var item=(FrameworkElement)window.FindName(name);var point=item.TranslatePoint(new Point(0,0),root);
+                return point.X>=0 && point.Y>=0 && point.X+item.ActualWidth<=root.ActualWidth+1 && point.Y+item.ActualHeight<=root.ActualHeight+1;
+            }
+            Check("Controls fit the minimum window size",new[]{"MinimizeButton","MaximizeButton","CloseButton","ExportButton","SearchBox","RefreshButton","ContentScroll"}.All(Fits));
+            SaveScreenshot(window,Path.Combine(folder,"minimum-size.png"));
+            ((Button)window.FindName("CloseButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
+            Check("Caption close button",!window.IsVisible);
             File.WriteAllText(Path.Combine(folder,"test-results.json"),JsonSerializer.Serialize(new {passed=true,checks=results,warningCount=s.Warnings.Count,sensorCount=s.Sample?.Sensors.Count},Reports.JsonOptions));
             window.Close();Shutdown(0);
         }

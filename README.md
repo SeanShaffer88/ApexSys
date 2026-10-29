@@ -2,6 +2,8 @@
 
 A Windows desktop hardware inspector inspired by the useful parts of Piriform Speccy, with a charcoal and red interface. Independent project; not affiliated with Piriform, CCleaner or Speccy.
 
+Version 0.1.1 adds a compact 900 × 680 default window and a custom dark title bar with minimize, maximize/restore and close. Drag the title bar to move the window, double-click it to maximize/restore, and drag window edges to resize. Windows keyboard shortcuts and snapping remain available. The minimum window size is 800 × 600.
+
 ## Run
 
 Extract the **entire** Windows portable ZIP and run `HardwareLens.exe`. The self-contained x64 distribution includes .NET; no installer or account is required. Supports Windows 10/11 x64. Start normally first. Some temperature, fan, voltage and motherboard sensors require **Run as administrator** and compatible hardware/drivers. Unsupported or restricted sensors are shown as unavailable. The app does not request elevation automatically.
@@ -35,7 +37,7 @@ dotnet run --project src/HardwareLens/HardwareLens.csproj -c Release -- --self-t
 dotnet publish src/HardwareLens/HardwareLens.csproj -c Release -r win-x64 --self-contained true -o artifacts/portable
 ```
 
-The self-test runs real hardware collection, validates memory/CPU readings, renders all twelve views, exercises search, pause, units, snapshot freezing and return to live, and verifies report roundtrips and malformed-file rejection. It writes JSON results, reports and UI PNGs to the specified folder. These include local hardware information; do not commit them.
+The self-test runs real hardware collection, validates memory/CPU readings, renders all twelve views, exercises search, pause, units, snapshot freezing and return to live, and verifies report roundtrips and malformed-file rejection. It also operates the custom minimize, maximize, restore and close buttons and checks control bounds at the minimum window size. It writes JSON results, reports and UI PNGs to the specified folder. These include local hardware information; do not commit them.
 
 ## Dependencies and license
 

@@ -6,7 +6,7 @@ namespace HardwareLens;
 public sealed class ActivityChart : FrameworkElement
 {
     public List<(double? Cpu, double Memory)> Samples { get; } = [];
-    public ActivityChart() { Height = 150; MinWidth = 200; }
+    public ActivityChart() { Height = 105; MinWidth = 160; }
     public void Add(LiveSample s) { Samples.Add((s.CpuPercent, s.MemoryPercent)); if(Samples.Count > 60) Samples.RemoveAt(0); InvalidateVisual(); }
     public void Clear() { Samples.Clear(); InvalidateVisual(); }
     protected override void OnRender(DrawingContext dc)

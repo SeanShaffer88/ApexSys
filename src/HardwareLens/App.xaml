@@ -1,5 +1,9 @@
 <Application x:Class="HardwareLens.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
  <Application.Resources>
+  <Style x:Key="CaptionButton" TargetType="Button">
+   <Setter Property="Width" Value="44"/><Setter Property="Height" Value="35"/><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#C2C8D5"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Focusable" Value="True"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="CaptionSurface" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CaptionSurface" Property="Background" Value="#353A48"/></Trigger><MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="Tag" Value="Close"/></MultiTrigger.Conditions><Setter TargetName="CaptionSurface" Property="Background" Value="#D94859"/><Setter Property="Foreground" Value="White"/></MultiTrigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CaptionSurface" Property="BorderBrush" Value="#FF8792"/><Setter TargetName="CaptionSurface" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
   <SolidColorBrush x:Key="Accent" Color="#F05261"/>
   <Style TargetType="Window"><Setter Property="Background" Value="#17191F"/><Setter Property="Foreground" Value="#ECEEF4"/><Setter Property="FontFamily" Value="Segoe UI"/></Style>
   <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
