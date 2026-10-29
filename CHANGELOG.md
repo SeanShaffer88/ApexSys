@@ -1,5 +1,13 @@
 # Changes
 
+## 0.2.1
+
+- Fit the complete overview at both 900 × 680 and the 800 × 600 minimum without scrolling.
+- Combine CPU and GPU usage/temperature into compact cards beside memory usage.
+- Replace duplicate inventory sections with a six-row hardware summary and direct detail links.
+- Keep activity history, network throughput and a benchmark shortcut visible.
+- Verify the actual scroll extent and summary bounds at both window sizes.
+
 ## 0.2.0
 
 - Add live GPU core temperature and GPU usage to the overview, with the selected adapter's name.

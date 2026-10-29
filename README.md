@@ -4,6 +4,8 @@ A Windows desktop hardware inspector inspired by the useful parts of Piriform Sp
 
 Version 0.1.1 adds a compact 900 × 680 default window and a custom dark title bar with minimize, maximize/restore and close. Drag the title bar to move the window, double-click it to maximize/restore, and drag window edges to resize. Windows keyboard shortcuts and snapping remain available. The minimum window size is 800 × 600.
 
+Version 0.2.1 fits CPU usage/temperature, GPU usage/temperature, memory usage, the complete six-row hardware summary, activity history and network throughput in the overview without scrolling, including at 800 × 600. Longer device names keep a single line and expose their full text in a tooltip; detail links open the corresponding category. The activity chart adapts to the available window height. Search results and detail pages retain scrolling.
+
 ## Run
 
 Extract the **entire** Windows portable ZIP and run `HardwareLens.exe`. The self-contained x64 distribution includes .NET; no app installer or account is required. Supports Windows 10/11 x64. Windows requests administrator access at launch so CPU, motherboard and other privileged sensors can be read.

@@ -104,6 +104,7 @@ public partial class App : Application
                 Check("Overview displays the actual CPU temperature",FindText(window,$"{temperatures.Max(x=>x.Value!.Value):0.#} °C"));
             }
             SaveScreenshot(window,Path.Combine(folder,"live-overview.png"));
+            Check("Overview fits default window without scrolling",window.OverviewFitsViewport);
             var actualGpu=GpuMetrics.Select(s);
             if(actualGpu?.Temperature is float gpuTemperature && actualGpu.Usage is float gpuUsage)
                 Check("Overview shows actual GPU core temperature and usage",FindText(window,$"{gpuTemperature:0.#} °C") && FindText(window,$"{gpuUsage:0.#} %"));
@@ -144,6 +145,7 @@ public partial class App : Application
                 return point.X>=0 && point.Y>=0 && point.X+item.ActualWidth<=root.ActualWidth+1 && point.Y+item.ActualHeight<=root.ActualHeight+1;
             }
             Check("Controls fit the minimum window size",new[]{"MinimizeButton","MaximizeButton","CloseButton","ExportButton","SearchBox","RefreshButton","ContentScroll"}.All(Fits));
+            Check("Overview and complete hardware summary fit minimum window without scrolling",window.OverviewFitsViewport);
             SaveScreenshot(window,Path.Combine(folder,"minimum-size.png"));
             ((Button)window.FindName("CloseButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
             Check("Caption close button",!window.IsVisible);

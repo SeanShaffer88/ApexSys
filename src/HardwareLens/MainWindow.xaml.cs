@@ -56,6 +56,7 @@ public partial class MainWindow : Window
             navigation.Add(name, button); Navigation.Children.Add(button);
         }
         timer.Tick += async (_,_) => await Poll();
+        ContentScroll.SizeChanged += (_,_) => SizeOverviewChart();
         Loaded += (_,_) => Initialization = InitializeAsync();
         Closed += (_,_) => { closing = true; benchmarkCancellation?.Cancel(); timer.Stop(); if (!busy && !scanning) monitor.Dispose(); };
         Render();
@@ -109,6 +110,13 @@ public partial class MainWindow : Window
         if(chart.Parent is System.Windows.Controls.Panel chartParent) chartParent.Children.Remove(chart);
         Body.Children.Clear();
         if(Current is null) { Body.Children.Add(Panel(Text("Scanning your computer… Hardware details will appear here.",16))); return; }
+        bool compactOverview=category=="Overview" && string.IsNullOrWhiteSpace(SearchBox.Text);
+        PageSubtitle.Visibility=compactOverview ? Visibility.Collapsed : Visibility.Visible;
+        PageTitle.FontSize=compactOverview ? 22 : 24;
+        PageHeader.Margin=compactOverview ? new Thickness(0,3,0,9) : new Thickness(0,7,0,14);
+        SearchRow.Margin=compactOverview ? new Thickness(0,8,0,0) : new Thickness(0);
+        ToolbarRow.Height=new GridLength(compactOverview ? 40 : 46);
+        ContentScroll.Padding=compactOverview ? new Thickness(0) : new Thickness(0,0,10,0);
         SearchBox.IsEnabled=category!="Benchmark";
         PageActions.Visibility=category=="Benchmark" ? Visibility.Collapsed : Visibility.Visible;
         SearchRow.Visibility=category=="Benchmark" ? Visibility.Collapsed : Visibility.Visible;
@@ -116,49 +124,6 @@ public partial class MainWindow : Window
         else if(category == "Overview" && string.IsNullOrWhiteSpace(SearchBox.Text)) RenderOverview();
         else if(category == "Sensors") RenderSensors();
         else RenderDetails(category == "Overview" ? Current.Categories : Current.Categories.Where(c => c.Name == category));
-    }
-    private void RenderOverview()
-    {
-        var metrics = new Grid { Margin = new Thickness(0,0,0,2) };
-        for(int i=0;i<3;i++) metrics.ColumnDefinitions.Add(new ColumnDefinition());
-        (Border Card,TextBlock Value,TextBlock Hint) Metric(string title)
-        {
-            var stack = new StackPanel(); stack.Children.Add(Text(title,10,"#A0A7B9"));
-            var value = Text("—",28); value.Margin = new Thickness(0,9,0,7); stack.Children.Add(value);
-            var hint = Text("Waiting for first reading",11,"#969DAE"); stack.Children.Add(hint);
-            return (Panel(stack,new Thickness(0,0,8,12)),value,hint);
-        }
-        var cpu = Metric("CPU UTILIZATION"); cpuValue=cpu.Value; cpu.Hint.Text = "Across all logical processors";
-        var mem = Metric("MEMORY IN USE"); memoryValue=mem.Value; memoryHint=mem.Hint;
-        var temp = Metric("CPU TEMPERATURE"); temperatureValue=temp.Value; temperatureHint=temp.Hint;
-        metrics.Children.Add(cpu.Card); Grid.SetColumn(mem.Card,1);metrics.Children.Add(mem.Card);Grid.SetColumn(temp.Card,2);metrics.Children.Add(temp.Card);
-        Body.Children.Add(metrics);
-        var gpuRow = new Grid();gpuRow.ColumnDefinitions.Add(new ColumnDefinition());gpuRow.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(2,GridUnitType.Star)});
-        var gpuTemp=Metric("GPU TEMPERATURE");gpuTemperatureValue=gpuTemp.Value;gpuTemp.Hint.Text="GPU core sensor";
-        var gpuLoad=Metric("GPU USAGE");gpuUsageValue=gpuLoad.Value;gpuHint=gpuLoad.Hint;
-        gpuRow.Children.Add(gpuTemp.Card);Grid.SetColumn(gpuLoad.Card,1);gpuRow.Children.Add(gpuLoad.Card);Body.Children.Add(gpuRow);
-        var activityGrid = new Grid();activityGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5,GridUnitType.Star) });activityGrid.ColumnDefinitions.Add(new ColumnDefinition());
-        var activity = new StackPanel(); var head = new DockPanel();head.Children.Add(Text("Activity",14)); var legend = Text("CPU / MEMORY",9,"#9DA5BA"); legend.HorizontalAlignment=HorizontalAlignment.Right;head.Children.Add(legend);activity.Children.Add(head);
-        chart.Margin = new Thickness(0,14,0,8);activity.Children.Add(chart);
-        activity.Children.Add(Text(snapshot is null ? "CPU in red · memory in gray · 2-second sampling" : "Snapshot view · historical chart is not recorded",10,"#969DAE"));
-        activityGrid.Children.Add(Panel(activity,new Thickness(0,0,12,12)));
-        var glance = new StackPanel();glance.Children.Add(Text("At a glance",14));
-        void Glance(string label,string value) { var l=Text(label,10,"#969DAE");l.Margin=new Thickness(0,17,0,5);glance.Children.Add(l);glance.Children.Add(Text(value,12)); }
-        Glance("PROCESSOR",First("Processor")); Glance("OPERATING SYSTEM",First("Operating system"));
-        var netLabel = Text("NETWORK · RECEIVE / SEND",10,"#969DAE");netLabel.Margin = new Thickness(0,17,0,5);glance.Children.Add(netLabel);netValue=Text("—",12);glance.Children.Add(netValue);
-        var glancePanel=Panel(glance);Grid.SetColumn(glancePanel,1);activityGrid.Children.Add(glancePanel);Body.Children.Add(activityGrid);
-        var inventory = new StackPanel();inventory.Children.Add(Text("Hardware inventory",14));
-        foreach(var name in new[]{"Processor","Memory","Motherboard","Graphics","Storage","Operating system"})
-        {
-            var row=new Grid { Margin = new Thickness(0,12,0,0) }; row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });row.ColumnDefinitions.Add(new ColumnDefinition());row.ColumnDefinitions.Add(new ColumnDefinition { Width=GridLength.Auto });
-            row.Children.Add(Text(name,12,"#969DAE"));var value=Text(First(name),13);Grid.SetColumn(value,1);row.Children.Add(value);
-            var button=new Button { Content="View  →",Padding=new Thickness(10,5,10,5),FontSize=11,Margin=new Thickness(12,0,0,0) };button.Click+=(_,_)=>SelectCategory(name);Grid.SetColumn(button,2);row.Children.Add(button);inventory.Children.Add(row);
-        }
-        Body.Children.Add(Panel(inventory));
-        var benchmarkButton=new Button {Content="Open CPU + memory benchmark  →",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,12)};
-        benchmarkButton.Click+=(_,_)=>SelectCategory("Benchmark");Body.Children.Add(benchmarkButton);
-        Body.Children.Add(Text("Sensor access depends on your hardware and Windows permissions. CPU temperatures may require running as administrator. Windows device status is not a full S.M.A.R.T. health assessment.",11,"#9299AA"));
-        UpdateMetrics();
     }
     private string First(string name)
     {
@@ -178,13 +143,13 @@ public partial class MainWindow : Window
         // Hardware monitor and WMI names can differ slightly, so also recognize explicit CPU sensor labels.
         if(temps.Count==0) temps=s.Sensors.Where(x=>x.Type=="Temperature" && x.Value.HasValue && (x.Name.StartsWith("CPU",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Ryzen",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Intel Core",StringComparison.OrdinalIgnoreCase))).ToList();
         temperatureValue!.Text=temps.Count>0 ? Temperature(temps.Max(x=>x.Value!.Value)) : "Unavailable";
-        temperatureValue.FontSize=temps.Count>0 ? 28 : 20;
+        temperatureValue.FontSize=temps.Count>0 ? 12 : 11;
         temperatureHint!.Text=temps.Count>0 ? "Hottest reported CPU sensor" : snapshot is not null ? "Not recorded in this snapshot" : MonitorService.AccessWarning is { } warning ? warning.Contains("driver") ? "PawnIO driver missing · see Collection notes" : "Administrator access required" : "No compatible CPU temperature reported";
         var gpu=GpuMetrics.Select(Current);
         gpuTemperatureValue!.Text=gpu?.Temperature is float gpuTemp ? Temperature(gpuTemp) : "Unavailable";
-        gpuTemperatureValue.FontSize=gpu?.Temperature is not null ? 28 : 20;
+        gpuTemperatureValue.FontSize=gpu?.Temperature is not null ? 12 : 11;
         gpuUsageValue!.Text=gpu?.Usage is float load ? $"{load:0.#} %" : "Unavailable";
-        gpuUsageValue.FontSize=gpu?.Usage is not null ? 28 : 20;
+        gpuUsageValue.FontSize=gpu?.Usage is not null ? 24 : 16;
         gpuHint!.Text=gpu?.Name ?? "No compatible GPU core sensor reported";
         if(netValue is not null) netValue.Text=$"↓ {Inventory.Bytes((ulong)Math.Max(0,s.ReceiveBytesPerSecond))}/s   ↑ {Inventory.Bytes((ulong)Math.Max(0,s.SendBytesPerSecond))}/s";
     }

@@ -20,13 +20,13 @@
     <StackPanel DockPanel.Dock="Bottom" Margin="4,12,4,0">
      <Button x:Name="DiagnosticsButton" Content="Collection notes" Click="ShowDiagnostics" HorizontalContentAlignment="Left" FontSize="11" Margin="0,0,0,10"/>
      <TextBlock Text="LOCAL HARDWARE INSPECTION" Foreground="#8F96A8" FontSize="8"/>
-     <TextBlock Text="No account. No cloud.     v0.2.0" Foreground="#8F96A8" FontSize="10" Margin="0,7,0,0"/>
+     <TextBlock Text="No account. No cloud.     v0.2.1" Foreground="#8F96A8" FontSize="10" Margin="0,7,0,0"/>
     </StackPanel>
     <ScrollViewer><StackPanel x:Name="Navigation"/></ScrollViewer>
    </DockPanel>
   </Border>
   <Grid Grid.Column="1" Margin="18,0,18,0">
-   <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="28"/></Grid.RowDefinitions>
+   <Grid.RowDefinitions><RowDefinition x:Name="ToolbarRow" Height="46"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="28"/></Grid.RowDefinitions>
    <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <TextBlock x:Name="MachineLabel" Text="WORKSPACE / SYSTEM INFORMATION" Foreground="#969DAE" FontSize="10" VerticalAlignment="Center"/>
@@ -36,7 +36,7 @@
      <Button x:Name="ExportButton" Content="Export report  ↗" Padding="11,7" FontSize="11" Click="ExportReport" Background="#D94859" IsEnabled="False" ToolTip="Export inventory, identifiers, network addresses and current readings"/>
     </StackPanel>
    </Grid>
-   <StackPanel Grid.Row="1" Margin="0,7,0,14">
+   <StackPanel x:Name="PageHeader" Grid.Row="1" Margin="0,7,0,14">
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <TextBlock x:Name="PageTitle" Text="System overview" FontSize="24" FontWeight="SemiBold"/>
      <StackPanel x:Name="PageActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
