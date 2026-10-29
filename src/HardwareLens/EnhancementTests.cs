@@ -13,6 +13,20 @@ public partial class App
         var redacted=SnapshotTools.Redact(secret);string json=JsonSerializer.Serialize(redacted);
         check("Privacy-safe reports remove machine, serial, address and path identifiers",redacted.IsRedacted && !json.Contains("PRIVATE-PC") && !json.Contains("SECRET-SERIAL") && !json.Contains("192.0.2.123") && !json.Contains("Secret"));
         check("Redaction does not mutate source inventory",secret.Categories[0].Devices[0].Details[0].Value=="SECRET-SERIAL");
+        var privateSensors=new List<SensorReading> {new("PRIVATE-PC SECRET-SERIAL","PNP-SENTINEL temperature","Temperature",53,"°C","Cpu")};
+        var privacyFixture=new Snapshot {Machine="PRIVATE-PC",Sample=new(DateTimeOffset.Now,12,34,56,78,90,12,privateSensors),Categories=[new("Drive Health",[new("S.M.A.R.T. Prediction · RAW-SMART-PNP-SERIAL",[new("Serial Number","SECRET-SERIAL"),new("PNP Device Instance","PNP-SENTINEL"),new("Model","Example SSD"),new("Temperature","53 °C")]),new("ATA S.M.A.R.T. · RAW-ATA-PNP-SERIAL",[]),new("PRIVATE-PC Adapter SECRET-SERIAL",[new("Description","PNP-SENTINEL adapter")])])]};
+        var safeFixture=SnapshotTools.Redact(privacyFixture);
+        string[] sentinels=["PRIVATE-PC","SECRET-SERIAL","PNP-SENTINEL","RAW-SMART-PNP-SERIAL","RAW-ATA-PNP-SERIAL"];
+        foreach(string extension in new[]{"json","xml","txt"})
+        {
+            string path=Path.Combine(folder,"privacy-regression."+extension);Reports.Save(safeFixture,path);
+            check("Privacy redacts embedded inventory and sensor identifiers in "+extension,!sentinels.Any(value=>File.ReadAllText(path).Contains(value,StringComparison.OrdinalIgnoreCase)));
+        }
+        var copied=SnapshotTools.Redact(new Snapshot {Machine=privacyFixture.Machine,Categories=privacyFixture.Categories}).Categories[0].Devices;
+        string copyText=string.Join("\n",copied.Select(d=>d.Name+"\n"+string.Join("\n",d.Details.Select(p=>p.Name+": "+p.Value))));
+        check("Copy redactor removes SMART titles and embedded identifiers",!sentinels.Any(value=>copyText.Contains(value,StringComparison.OrdinalIgnoreCase)) && copied[0].Name=="S.M.A.R.T. Prediction · Device 1" && copied[1].Name=="ATA S.M.A.R.T. · Device 2");
+        check("Privacy preserves models and numerical telemetry",safeFixture.Categories[0].Devices[0].Details[2].Value=="Example SSD" && safeFixture.Sample!.CpuPercent==12 && safeFixture.Sample.MemoryUsed==56 && safeFixture.Sample.Sensors[0].Value==53);
+        check("Privacy clones sensor lists and preserves source names",!ReferenceEquals(safeFixture.Sample!.Sensors,privateSensors) && privateSensors[0].Hardware=="PRIVATE-PC SECRET-SERIAL" && privacyFixture.Categories[0].Devices[0].Name=="S.M.A.R.T. Prediction · RAW-SMART-PNP-SERIAL");
         var different=new Snapshot {Categories=[new("Network",[new("Adapter",[new("Serial Number","CHANGED")])])]};
         check("Snapshot comparison finds changed and removed properties",SnapshotTools.Compare(secret,different).Count==3);
         var sample=window.Current!.Sample!;

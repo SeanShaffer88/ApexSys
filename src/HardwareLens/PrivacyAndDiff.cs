@@ -5,10 +5,22 @@ public static class SnapshotTools
 {
     public static Snapshot Redact(Snapshot s)
     {
-        bool Sensitive(string name)=>new[]{"serial","mac address","ip address","gateway","dns","system directory","username","computer name"}.Any(key=>name.Contains(key,StringComparison.OrdinalIgnoreCase));
-        return new Snapshot {CapturedAt=s.CapturedAt,Machine="[Redacted]",IsRedacted=true,Sample=s.Sample,
+        bool Sensitive(string name)=>new[]{"serial","mac address","ip address","gateway","dns","system directory","username","computer name","instancename","instance name","pnp","device instance","device-instance"}.Any(key=>name.Contains(key,StringComparison.OrdinalIgnoreCase));
+        var identifiers=s.Categories.SelectMany(c=>c.Devices).SelectMany(d=>d.Details).Where(p=>Sensitive(p.Name)).Select(p=>p.Value).Append(s.Machine).Where(v=>!string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(v=>v.Length).ToArray();
+        string Sanitize(string text)
+        {
+            foreach(string identifier in identifiers)text=text.Replace(identifier,"[Redacted]",StringComparison.OrdinalIgnoreCase);
+            return text;
+        }
+        string DeviceName(string name,int ordinal)
+        {
+            foreach(string prefix in new[]{"S.M.A.R.T. Prediction · ","ATA S.M.A.R.T. · "})
+                if(name.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))return prefix+"Device "+ordinal;
+            return Sanitize(name);
+        }
+        return new Snapshot {CapturedAt=s.CapturedAt,Machine="[Redacted]",IsRedacted=true,Sample=s.Sample is { } sample ? sample with {Sensors=sample.Sensors.Select(sensor=>sensor with {Hardware=Sanitize(sensor.Hardware),Name=Sanitize(sensor.Name)}).ToList()} : null,
             Warnings=s.Warnings.Count>0 ? ["Collection warnings omitted from privacy-safe report."] : [],
-            Categories=s.Categories.Select(c=>new Category(c.Name,c.Devices.Select(d=>new Device(d.Name,d.Details.Select(p=>new Detail(p.Name,Sensitive(p.Name) ? "[Redacted]" : string.IsNullOrWhiteSpace(s.Machine) ? p.Value : p.Value.Replace(s.Machine,"[Redacted]",StringComparison.OrdinalIgnoreCase))).ToList())).ToList())).ToList()};
+            Categories=s.Categories.Select(c=>new Category(Sanitize(c.Name),c.Devices.Select((d,i)=>new Device(DeviceName(d.Name,i+1),d.Details.Select(p=>new Detail(Sanitize(p.Name),Sensitive(p.Name) ? "[Redacted]" : Sanitize(p.Value))).ToList())).ToList())).ToList()};
     }
     public static List<SnapshotChange> Compare(Snapshot before,Snapshot after)
     {
