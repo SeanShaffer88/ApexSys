@@ -14,9 +14,9 @@ public partial class App
         check("Privacy-safe reports remove machine, serial, address and path identifiers",redacted.IsRedacted && !json.Contains("PRIVATE-PC") && !json.Contains("SECRET-SERIAL") && !json.Contains("192.0.2.123") && !json.Contains("Secret"));
         check("Redaction does not mutate source inventory",secret.Categories[0].Devices[0].Details[0].Value=="SECRET-SERIAL");
         var privateSensors=new List<SensorReading> {new("PRIVATE-PC SECRET-SERIAL","PNP-SENTINEL temperature","Temperature",53,"°C","Cpu")};
-        var privacyFixture=new Snapshot {Machine="PRIVATE-PC",Sample=new(DateTimeOffset.Now,12,34,56,78,90,12,privateSensors),Categories=[new("Drive Health",[new("S.M.A.R.T. Prediction · RAW-SMART-PNP-SERIAL",[new("Serial Number","SECRET-SERIAL"),new("PNP Device Instance","PNP-SENTINEL"),new("Model","Example SSD"),new("Temperature","53 °C")]),new("ATA S.M.A.R.T. · RAW-ATA-PNP-SERIAL",[]),new("PRIVATE-PC Adapter SECRET-SERIAL",[new("Description","PNP-SENTINEL adapter")])])]};
+        var privacyFixture=new Snapshot {Machine="PRIVATE-PC",Warnings=["RAW-WARNING-SENTINEL"],Sample=new(DateTimeOffset.Now,12,34,56,78,90,12,privateSensors),Categories=[new("Drive Health",[new("S.M.A.R.T. Prediction · RAW-SMART-PNP-SERIAL",[new("Serial Number","SECRET-SERIAL"),new("PNP Device Instance","PNP-SENTINEL"),new("Model","Example SSD"),new("Temperature","53 °C")]),new("ATA S.M.A.R.T. · RAW-ATA-PNP-SERIAL",[]),new("PRIVATE-PC Adapter SECRET-SERIAL",[new("Description","PNP-SENTINEL adapter")])])]};
         var safeFixture=SnapshotTools.Redact(privacyFixture);
-        string[] sentinels=["PRIVATE-PC","SECRET-SERIAL","PNP-SENTINEL","RAW-SMART-PNP-SERIAL","RAW-ATA-PNP-SERIAL"];
+        string[] sentinels=["PRIVATE-PC","SECRET-SERIAL","PNP-SENTINEL","RAW-SMART-PNP-SERIAL","RAW-ATA-PNP-SERIAL","RAW-WARNING-SENTINEL"];
         foreach(string extension in new[]{"json","xml","txt"})
         {
             string path=Path.Combine(folder,"privacy-regression."+extension);Reports.Save(safeFixture,path);

@@ -1,5 +1,15 @@
 # ApexSys
 
+## 0.6.0 Alpha · Monolithic Desktop Console
+
+Both Live Monitoring (the startup default) and Simulation now share a full-width black instrument-console shell: AS Monogram, compact telemetry/header controls, two horizontal navigation rows, integrated hardware columns, one row of up to 16 vertical processor meters, status cells and thermal/system-profile sections. Near-black surfaces, deeper crimson and white text replace the earlier floating-card/sidebar layout. The actual CPU/memory usage history remains available under **Usage**, with its solid crimson CPU / dashed silver memory legend.
+
+The normal outer window is fixed at **1240 × 720 DIPs**. Minimize, maximize, restore, caption double-click and Windows Up remain available; manual edge/corner and system sizing are blocked. Maximization reflows Grid regions without scaling fonts or skewing content. The minimum supported logical work area is 1240 × 720; smaller work areas start maximized with a clear minimum-display notice instead of a clipped dashboard. DPI/display changes re-evaluate this policy. The tested host has a 1920 × 1040 work area at 96 DPI; no broader small-display support is claimed.
+
+Views use complete bounded pagination, component/property selection and measured text pages instead of body scrollbars. Sensor pages contain at most 16 readings; component/property pages show ranges and totals; history/result selectors expose all entries through eight-item popups with F4, Tab, Space/Enter, Escape and Page Up/Down support. Complete health/device warnings are accessible through Warnings and paged Notes. Long values have tooltips and a fixed paged detail viewer. Provider data is shown as reported, or Unavailable; live SMT pairing and PSU capacity are never inferred. Simulation keeps its permanent modeled label and separate state/history/exports.
+
+These are unsigned local development artifacts only. No 0.6.0 tag or release is created; the existing 0.4.0 release remains unchanged. MSI upgrade metadata is verified, but installation over an older version is not tested.
+
 ## 0.5.0 Alpha · Native Telemetry Suite
 
 Development artifacts only: no 0.5.0 tag or GitHub release is published. The existing 0.4.0 release is preserved. This version adapts the supplied telemetry-suite reference into native WPF using the selected AS Monogram, Subtle Layers, dark charcoal, deep red accents and white text. It does not embed or execute React/TSX.

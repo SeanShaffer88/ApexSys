@@ -28,11 +28,11 @@ public partial class App
         Snapshot? live=window.Current;string before=JsonSerializer.Serialize(live);int history=window.TelemetrySamples.Count;window.EnterSimulation();window.UpdateLayout();
         check("Simulation enters with persistent modeled labels",window.IsSimulation && FindText(window,SimulationEngine.Mode) && FindText(window,"Return To Live"));
         window.Simulation!.Start();for(int i=0;i<20;i++)window.Simulation.Advance();
-        window.Width=900;window.Height=680;window.UpdateLayout();SaveScreenshot(window,Path.Combine(folder,"simulation-default.png"));
-        window.Width=800;window.Height=600;window.UpdateLayout();SaveScreenshot(window,Path.Combine(folder,"simulation-minimum.png"));
+        window.WindowState=WindowState.Normal;window.ApplyWindowModeLayout();window.UpdateLayout();SaveScreenshot(window,Path.Combine(folder,"simulation-default.png"));
+        window.WindowState=WindowState.Maximized;window.ApplyWindowModeLayout();window.UpdateLayout();SaveScreenshot(window,Path.Combine(folder,"simulation-minimum.png"));
         var engine=window.Simulation;window.ExitSimulation();window.UpdateLayout();
         check("Mode switch disposes simulation and leaves real snapshot and history unchanged",!window.IsSimulation && engine.Disposed && ReferenceEquals(live,window.Current) && before==JsonSerializer.Serialize(window.Current) && history==window.TelemetrySamples.Count);
-        window.Width=900;window.Height=680;
+        window.WindowState=WindowState.Normal;window.ApplyWindowModeLayout();
         SimulationSuiteChecks(window,folder,check);
     }
     private void SimulationSuiteChecks(MainWindow window,string folder,Action<string,bool> check)
@@ -60,13 +60,13 @@ public partial class App
         {
             if(tab=="Stress"){window.Simulation.Reset();window.Simulation.Start(true);for(int i=0;i<400;i++)window.Simulation.Advance();}
             window.SelectSimulationTab(tab);window.RefreshSimulation();
-            foreach((int width,int height) in new[]{(900,680),(800,600)})
+            foreach((int width,int height) in new[]{(1240,720),(1920,1040)})
             {
-                window.Width=width;window.Height=height;window.UpdateLayout();string name=tab.Replace(" & ","-").Replace(" ","-").ToLowerInvariant();SaveScreenshot(window,Path.Combine(folder,$"suite-{name}-{width}.png"));
+                window.WindowState=width==1240 ? WindowState.Normal : WindowState.Maximized;window.ApplyWindowModeLayout();window.UpdateLayout();string name=tab.Replace(" & ","-").Replace(" ","-").ToLowerInvariant();SaveScreenshot(window,Path.Combine(folder,$"suite-{name}-{width}.png"));
                 check($"Simulation {tab} page renders at {width}x{height} with persistent banner",FindText(window,SimulationEngine.Mode) && FindText(window,"Return To Live"));
             }
         }
         window.SelectSimulationTab("Benchmarks");window.RefreshSimulation();check("Benchmark checklist stays idle while stress mode is selected",FindText(window,"Benchmark checklist idle while the stress profile is selected."));
-        window.ExitSimulation();check("Leaving simulation stops its timer and releases audio",!window.SimulationTimerActive && !window.SimulationSoundActive && !window.IsSimulation);window.Width=900;window.Height=680;
+        window.ExitSimulation();check("Leaving simulation stops its timer and releases audio",!window.SimulationTimerActive && !window.SimulationSoundActive && !window.IsSimulation);window.WindowState=WindowState.Normal;window.ApplyWindowModeLayout();
     }
 }

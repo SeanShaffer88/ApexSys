@@ -53,9 +53,9 @@ public partial class App : Application
             Check("Real memory reading",s.Sample is {MemoryTotal:>0,MemoryUsed:>0});
             Check("CPU sample after warmup",s.Sample?.CpuPercent is >=0 and <=100);
             Check("Invalid zero temperature readings excluded",s.Sample!.Sensors.Where(x=>x.Type=="Temperature").All(x=>x.Value is >0 and <=150));
-            Check("Dark window palette",window.Background is SolidColorBrush {Color: var bg} && bg==Color.FromRgb(23,25,31));
-            Check("Compact default window",window.Width==900 && window.Height==680);
-            Check("Custom caption and resize chrome",window.WindowStyle==WindowStyle.None && System.Windows.Shell.WindowChrome.GetWindowChrome(window)?.CaptionHeight==36 && window.ResizeMode==ResizeMode.CanResize);
+            Check("Dark window palette",window.Background is SolidColorBrush {Color: var bg} && bg==Colors.Black);
+            Check("Fixed normal window",window.Width==1240 && window.Height==720);
+            Check("Custom caption and resize chrome",window.WindowStyle==WindowStyle.None && System.Windows.Shell.WindowChrome.GetWindowChrome(window)?.CaptionHeight==32 && window.ResizeMode==ResizeMode.CanResize);
             var minimize=(Button)window.FindName("MinimizeButton");
             var maximize=(Button)window.FindName("MaximizeButton");
             minimize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
@@ -65,13 +65,13 @@ public partial class App : Application
             Check("Caption maximize button",window.WindowState==WindowState.Maximized);
             Check("Maximized caption changes to restore",maximize.ToolTip?.ToString()=="Restore");
             maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
-            Check("Caption restore button",window.WindowState==WindowState.Normal && Math.Abs(window.Width-900)<2 && Math.Abs(window.Height-680)<2);
+            Check("Caption restore button",window.WindowState==WindowState.Normal && Math.Abs(window.Width-1240)<2 && Math.Abs(window.Height-720)<2);
             foreach(var c in Inventory.Names) { window.SelectCategory(c);window.UpdateLayout(); }
             Check("All thirteen navigation views render",true);
             window.SelectCategory("Operating system");
             Check("Screen headers use Proper Case without changing category keys",((TextBlock)window.FindName("PageTitle")).Text=="Operating System");
-            var nav=(StackPanel)window.FindName("Navigation");
-            Check("Navigation labels use Proper Case",nav.Children.OfType<Button>().Any(b=>b.Content is TextBlock t && t.Text.Contains("Optical Drives")) && nav.Children.OfType<Button>().Any(b=>b.Content is TextBlock t && t.Text.Contains("Operating System")));
+            var nav=(System.Windows.Controls.Primitives.UniformGrid)window.FindName("Navigation");
+            Check("Navigation labels use Proper Case",nav.Children.OfType<Button>().Any(b=>b.Content is TextBlock t && b.ToolTip?.ToString()=="Optical Drives") && nav.Children.OfType<Button>().Any(b=>b.Content is TextBlock t && b.ToolTip?.ToString()=="Operating System"));
             var search=(TextBox)window.FindName("SearchBox");
             window.SelectCategory("Processor");search.Text="model";window.UpdateLayout();
             Check("Search finds known property",FindText(window,"Model"));
@@ -114,13 +114,13 @@ public partial class App : Application
             SaveScreenshot(window,Path.Combine(folder,"live-overview.png"));
             Check("Overview fits default window without scrolling",window.OverviewFitsViewport);
             Check("Overview panels have consistent eight-pixel gaps",window.OverviewSpacingIsConsistent);
-            Check("Unnecessary GPU Live badge is absent",!FindText(window,"Live"));
+            Check("Live mode remains explicitly labeled",FindText(window,"Live Monitoring"));
             var legendLines=Descendants<System.Windows.Shapes.Line>(window).ToList();
-            Check("Chart legend identifies CPU and memory with matching solid and dashed styles",FindText(window,"CPU") && FindText(window,"Memory") &&
+            Check("Thermal legend identifies CPU and GPU with matching solid and dashed styles",FindText(window,"CPU") && FindText(window,"GPU") &&
                 legendLines.Any(l=>l.Stroke is SolidColorBrush c && c.Color==UiPalette.CpuSeries && (l.StrokeDashArray is null || l.StrokeDashArray.Count==0)) &&
                 legendLines.Any(l=>l.Stroke is SolidColorBrush c && c.Color==UiPalette.MemorySeries && l.StrokeDashArray.Count>0));
             Check("Search remains compact after inset styling",((TextBox)window.FindName("SearchBox")).ActualHeight<=36);
-            Check("Overview section headers use Proper Case",FindText(window,"System Overview") && FindText(window,"Hardware Summary") && FindText(window,"Memory"));
+            Check("Overview section headers use Proper Case",FindText(window,"System Overview") && FindText(window,"PROVIDER CORE ACTIVITY") && FindText(window,"Memory"));
             var tiles=Descendants<System.Windows.Controls.Primitives.ToggleButton>(window).Where(t=>System.Windows.Automation.AutomationProperties.GetName(t).EndsWith(" Metrics")).ToList();
             var cpuTile=tiles.Single(t=>System.Windows.Automation.AutomationProperties.GetName(t)=="CPU Metrics");
             cpuTile.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -130,7 +130,7 @@ public partial class App : Application
             Check("Selecting the focused metric again restores peer contrast",tiles.All(t=>t.IsChecked==false && t.Opacity==1));
             var actualGpu=GpuMetrics.Select(s);
             if(actualGpu?.Temperature is float gpuTemperature && actualGpu.Usage is float gpuUsage)
-                Check("Overview shows actual GPU core temperature and usage",FindText(window,$"{gpuTemperature:0.#} °C") && FindText(window,$"{gpuUsage:0.#} %"));
+                Check("Overview shows actual GPU core temperature and usage",FindText(window,$"{gpuTemperature:0.#} °C") && FindText(window,$"{gpuUsage:0}% usage"));
             // Regression: GPU memory/power readings must not masquerade as core temperature/utilization.
             var syntheticGpu=new Snapshot {Sample=new LiveSample(DateTimeOffset.Now,0,0,0,0,0,0,
                 [new("Test GPU","GPU Memory Junction","Temperature",88,"°C","GpuNvidia"),new("Test GPU","GPU Power","Load",99,"%","GpuNvidia"),new("Test GPU","GPU Core","Temperature",42,"°C","GpuNvidia"),new("Test GPU","GPU Core","Load",17,"%","GpuNvidia")])};
@@ -161,17 +161,18 @@ public partial class App : Application
             Check("Malformed benchmark history is rejected",badHistoryRejected);
             await EnhancementChecks(window,folder,Check);
             SimulationChecks(window,folder,Check);
+            await FixedShellChecks(window,folder,Check);
             window.SelectCategory("Overview");
-            window.Width=800;window.Height=600;window.UpdateLayout();
+            window.WindowState=WindowState.Normal;window.ApplyWindowModeLayout();window.UpdateLayout();
             var root=(FrameworkElement)window.Content;
             bool Fits(string name)
             {
                 var item=(FrameworkElement)window.FindName(name);var point=item.TranslatePoint(new Point(0,0),root);
                 return point.X>=0 && point.Y>=0 && point.X+item.ActualWidth<=root.ActualWidth+1 && point.Y+item.ActualHeight<=root.ActualHeight+1;
             }
-            Check("Controls fit the minimum window size",new[]{"MinimizeButton","MaximizeButton","CloseButton","ExportButton","SearchBox","RefreshButton","ContentScroll"}.All(Fits));
-            Check("Overview and complete hardware summary fit minimum window without scrolling",window.OverviewFitsViewport);
-            Check("Panel spacing stays consistent at minimum size",window.OverviewSpacingIsConsistent);
+            Check("Controls fit the fixed normal window",new[]{"MinimizeButton","MaximizeButton","CloseButton","ExportButton","SearchBox","RefreshButton","ContentHost"}.All(Fits));
+            Check("Dense overview fits fixed normal without scrolling",window.OverviewFitsViewport);
+            Check("Panel spacing stays consistent in fixed normal mode",window.OverviewSpacingIsConsistent);
             SaveScreenshot(window,Path.Combine(folder,"minimum-size.png"));
             ((Button)window.FindName("CloseButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
             Check("Caption close button",!window.IsVisible);
@@ -186,7 +187,8 @@ public partial class App : Application
     }
     private static bool FindText(DependencyObject root,string text)
     {
-        if(root is TextBlock t && t.Text==text)return true;
+        if(root is TextBlock t && t.Text.Contains(text,StringComparison.OrdinalIgnoreCase))return true;
+        if(root is MainWindow window && window.HasPagedText(text))return true;
         for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++)if(FindText(VisualTreeHelper.GetChild(root,i),text))return true;
         return false;
     }

@@ -17,9 +17,8 @@ public partial class MainWindow
     private readonly List<string> healthWarnings=[];
     private readonly ThermalAlerts thermalAlerts=new();
     private readonly ThermalNotifier thermalNotifier=new();
-    private TextBlock? vramValue,vramHint,networkCardValue,networkCardHint,storageCardValue,storageCardHint;
     private Snapshot? comparisonBaseline,comparisonTarget;
-    public static readonly string[] AdvancedViews=["Thermal History","CPU Activity","Drive Health","Battery Health","Compare Snapshots","Compare Benchmarks","Settings","Sensor Setup"];
+    public static readonly string[] AdvancedViews=["Usage","Thermal History","CPU Activity","Drive Health","Battery Health","Compare Snapshots","Compare Benchmarks","Settings","Sensor Setup"];
     public IReadOnlyList<LiveSample> TelemetrySamples=>telemetrySamples;
     public int SensorVisualRebuilds { get; private set; }
     public async Task RefreshHardwareHealthAsync(string requested)
@@ -38,12 +37,12 @@ public partial class MainWindow
     }
     private static ComboBox Picker(IEnumerable<object> values,object? selected=null)
     {
-        var box=new ComboBox {MinWidth=120,Margin=new Thickness(0,6,0,10),Padding=new Thickness(8,5,8,5)};
+        var box=new PagedComboBox {MinWidth=120,Margin=new Thickness(0,6,0,10),Padding=new Thickness(8,5,8,5)};
         foreach(var value in values)box.Items.Add(value);box.SelectedItem=selected ?? box.Items.Cast<object>().FirstOrDefault();return box;
     }
     private void OpenTools(object sender,RoutedEventArgs e)
     {
-        var menu=new ContextMenu {Background=Brush("#2A303C"),Foreground=Brush("#ECEEF4")};
+        var menu=new ContextMenu {Background=Brush("#101012"),Foreground=Brush("#FFFFFF")};
         foreach(string name in AdvancedViews){var item=new MenuItem {Header=name,Padding=new Thickness(12,7,12,7)};item.Click+=(_,_)=>SelectCategory(name);menu.Items.Add(item);}
         ((Button)sender).ContextMenu=menu;menu.PlacementTarget=(Button)sender;menu.IsOpen=true;
     }
@@ -74,6 +73,7 @@ public partial class MainWindow
         if(snapshot is not null && category is "Drive Health" or "Battery Health" or "Thermal History" or "CPU Activity") {Body.Children.Add(Panel(Text("Return To Live To Monitor This Computer",15)));return;}
         switch(category)
         {
+            case "Usage":RenderUsage();break;
             case "Settings":RenderSettings();break;
             case "Sensor Setup":RenderSensorSetup();break;
             case "Thermal History":RenderThermalHistory();break;
@@ -83,10 +83,14 @@ public partial class MainWindow
             case "Compare Benchmarks":RenderBenchmarkComparison();break;
         }
     }
+    private void RenderUsage()
+    {
+        var stack=new StackPanel();stack.Children.Add(Text("CPU / Memory Activity History",16));var legend=new StackPanel {Orientation=Orientation.Horizontal};foreach(var item in new[]{("CPU",UiPalette.CpuBrush,false),("Memory",UiPalette.MemoryBrush,true)}){var line=new System.Windows.Shapes.Line {X1=0,X2=22,Y1=4,Y2=4,Width=24,Height=8,Stroke=item.Item2,StrokeThickness=2};if(item.Item3)line.StrokeDashArray=new System.Windows.Media.DoubleCollection([4,3]);legend.Children.Add(line);legend.Children.Add(Text(item.Item1+" · ",12));}stack.Children.Add(legend);chart.Height=320;stack.Children.Add(chart);stack.Children.Add(Text("Actual provider samples · CPU solid dark crimson / memory dashed silver · up to the last 60 samples.",12));Body.Children.Add(Panel(stack));
+    }
     private void RenderSettings()
     {
         var stack=new StackPanel();stack.Children.Add(Text("Overview Cards",16));stack.Children.Add(Text("Choose up to three cards. Use Up / Down to change their order.",11,"#A4ADBF"));
-        var cards=new ListBox {Background=Brush("#191D25"),Foreground=Brush("#ECEEF4"),BorderBrush=Brush("#343C4B"),Height=88,Margin=new Thickness(0,8,0,8)};
+        var cards=new ListBox {Background=Brush("#08080A"),Foreground=Brush("#FFFFFF"),BorderBrush=Brush("#343C4B"),Height=88,Margin=new Thickness(0,8,0,8)};
         foreach(string card in settings.OverviewCards)cards.Items.Add(card);cards.SelectedIndex=0;stack.Children.Add(cards);
         var cardActions=new WrapPanel();var available=Picker(UserSettings.CardOptions.Cast<object>());available.Margin=new Thickness(0,0,8,0);cardActions.Children.Add(available);
         void Action(string name,Action action){var b=new Button {Content=name,Padding=new Thickness(10,6,10,6),Margin=new Thickness(0,0,7,0)};b.Click+=(_,_)=>action();cardActions.Children.Add(b);}
@@ -96,12 +100,12 @@ public partial class MainWindow
         Action("Up",()=>Move(-1));Action("Down",()=>Move(1));stack.Children.Add(cardActions);
         stack.Children.Add(Text("Graphics Adapter",14));var gpuNames=(live?.Sample?.Sensors ?? []).Where(s=>s.HardwareType?.StartsWith("Gpu")==true).Select(s=>s.Hardware).Distinct().Order().ToList();
         var gpu=Picker(new object[]{"Automatic"}.Concat(gpuNames.Cast<object>()),settings.SelectedGpu ?? "Automatic");stack.Children.Add(gpu);
-        CheckBox Check(string label,bool value){var box=new CheckBox {Content=label,IsChecked=value,Foreground=Brush("#ECEEF4"),Margin=new Thickness(0,9,0,0)};stack.Children.Add(box);return box;}
+        CheckBox Check(string label,bool value){var box=new CheckBox {Content=label,IsChecked=value,Foreground=Brush("#FFFFFF"),Margin=new Thickness(0,9,0,0)};stack.Children.Add(box);return box;}
         var redact=Check("Redact Identifiers In Reports",settings.RedactReports);var adaptive=Check("Adaptive Background Polling",settings.AdaptivePolling);var alerts=Check("Thermal Alerts",settings.ThermalAlerts);
         var limits=new StackPanel {Orientation=Orientation.Horizontal,Margin=new Thickness(0,10,0,0)};limits.Children.Add(Text("CPU Limit (°C) ",11));var cpu=new TextBox {Text=settings.CpuLimit.ToString(),Width=64};limits.Children.Add(cpu);limits.Children.Add(Text("   GPU Limit (°C) ",11));var gpuLimit=new TextBox {Text=settings.GpuLimit.ToString(),Width=64};limits.Children.Add(gpuLimit);stack.Children.Add(limits);
         var portable=Check("Portable Profile · Store Data Beside The App",AppPaths.Portable);
         stack.Children.Add(Text("Profile: "+AppPaths.ProfileDirectory,11,"#A4ADBF"));
-        var save=new Button {Content="Save Settings",Background=Brush("#A43242"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,18,0,0)};
+        var save=new Button {Content="Save Settings",Background=Brush("#761C29"),HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,18,0,0)};
         save.Click+=(_,_)=>
         {
             try
@@ -131,18 +135,15 @@ public partial class MainWindow
         }
         if(coreCharts.Count==0)Body.Children.Add(Panel(Text("Per-Core Sensors Are Not Available",15)));else Body.Children.Add(grid);
     }
+    private string healthSection="Summary";
     private void RenderHealth()
     {
-        if(!healthCache.TryGetValue(category,out var data))
-        {
-            string requested=category;healthCache[requested]=new(requested,[]);Body.Children.Add(Panel(Text("Reading Hardware Health…",15)));
-            _=LoadHealthAsync(requested);return;
-        }
-        var refresh=new Button {Content="Refresh Health Data",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,12)};refresh.Click+=(_,_)=>{healthCache.Remove(category);Render();};Body.Children.Add(refresh);
-        if(data.Devices.Count==0)Body.Children.Add(Panel(Text(category=="Battery Health" ? "No Battery Reported On This Computer" : "No Compatible Drive Health Provider Reported",15)));
-        else RenderDetails([data]);
-        Body.Children.Add(Text(category=="Drive Health" ? "Provider health and vendor S.M.A.R.T. attributes depend on device support. Raw values are vendor-specific; unsupported counters remain unavailable." : "Capacity health is full-charge capacity divided by design capacity. Battery firmware may not report every counter.",11,"#A4ADBF"));
-        foreach(string warning in healthWarnings.TakeLast(4))Body.Children.Add(Text(warning,10,"#A4ADBF"));
+        if(!healthCache.TryGetValue(category,out var data)){string requested=category;healthCache[requested]=new(requested,[]);Body.Children.Add(Panel(Text("Reading Hardware Health…",15)));_=LoadHealthAsync(requested);return;}
+        var actions=new WrapPanel();foreach(string section in new[]{"Summary","Components","Warnings"}){string selected=section;var button=ShellButton(section,()=>{healthSection=selected;ResetSharedPaging();Render();});actions.Children.Add(button);}actions.Children.Add(ShellButton("Refresh Health Data",()=>{healthCache.Remove(category);Render();}));Body.Children.Add(actions);
+        if(healthSection=="Components" && data.Devices.Count>0){RenderDetails([data]);return;}
+        if(healthSection=="Warnings"){Body.Children.Add(Text($"Collection Warnings · {healthWarnings.Count} total",15));foreach(string warning in healthWarnings)Body.Children.Add(Text(warning,12));if(healthWarnings.Count==0)Body.Children.Add(Text("No health collection warnings."));return;}
+        Body.Children.Add(Text($"{category} · {data.Devices.Count} provider components · {healthWarnings.Count} warnings",16));
+        Body.Children.Add(Text(category=="Drive Health" ? "Provider health and vendor S.M.A.R.T. attributes depend on device support. Raw values are vendor-specific; unsupported counters remain unavailable. Open Components for all properties or Warnings for the complete paged log." : "Capacity health is full-charge capacity divided by design capacity. Battery firmware may not report every counter. Open Components for all properties or Warnings for the complete log.",12));
     }
     private async Task LoadHealthAsync(string requested)
     {
@@ -159,10 +160,10 @@ public partial class MainWindow
         stack.Children.Add(Text("5. CPU Temperature: "+(live?.Sample is { } sample && Telemetry.CpuTemperature(sample) is float temp ? Temperature(temp) : "Unavailable"),13));
         stack.Children.Add(Text("CPU and motherboard sensors need administrator access and the official signed PawnIO driver. Installation downloads the pinned official 2.2.0 release and verifies its SHA-256 before starting it.",12,"#A4ADBF"));
         var state=Text(monitor.SensorWarning ?? "No Sensor Access Errors Reported",12,"#A4ADBF");state.Margin=new Thickness(0,12,0,12);stack.Children.Add(state);
-        var install=new Button {Content=SensorSetup.DriverVersion is null ? "Install Sensor Driver" : "Repair Sensor Driver",HorizontalAlignment=HorizontalAlignment.Left,Background=Brush("#A43242")};
+        var install=new Button {Content=SensorSetup.DriverVersion is null ? "Install Sensor Driver" : "Repair Sensor Driver",HorizontalAlignment=HorizontalAlignment.Left,Background=Brush("#761C29")};
         install.Click+=async (_,_)=>{install.IsEnabled=false;try{state.Text="Downloading And Verifying Official Driver…";int exit=await SensorSetup.InstallAsync();state.Text=exit==0 ? "Driver Installed · Restart ApexSys To Enable Sensors" : "Driver Installer Exited With Code "+exit;}catch(Exception ex){state.Text=ex.Message;}finally{install.IsEnabled=true;}};stack.Children.Add(install);
         var restart=new Button {Content="Restart ApexSys",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,10,0,0)};restart.Click+=(_,_)=>{try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!){UseShellExecute=true,Verb="runas"});Close();}catch(Exception ex){state.Text=ex.Message;}};stack.Children.Add(restart);
-        foreach(string warning in monitor.DeviceWarnings.Take(8))stack.Children.Add(Text(warning,11,"#A4ADBF"));Body.Children.Add(Panel(stack));
+        foreach(string warning in monitor.DeviceWarnings)stack.Children.Add(Text(warning,11,"#A4ADBF"));Body.Children.Add(Panel(stack));
     }
     private void RenderSnapshotComparison()
     {

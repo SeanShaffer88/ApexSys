@@ -14,9 +14,9 @@ public partial class MainWindow
     private static LinearGradientBrush SurfaceBorder(bool active=false)
     {
         var brush=new LinearGradientBrush {StartPoint=new Point(0,0),EndPoint=new Point(0,1)};
-        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(active ? "#BD7B86" : "#485262"),0));
-        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(active ? "#66505C" : "#343C4B"),0.045));
-        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(active ? "#45404E" : "#2D3441"),1));
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(active ? "#BD7B86" : "#242428"),0));
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(active ? "#66505C" : "#151518"),0.045));
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(active ? "#45404E" : "#08080A"),1));
         brush.Freeze();return brush;
     }
     private static DropShadowEffect SurfaceShadow(bool active=false) => new() {Color=Colors.Black,Direction=270,ShadowDepth=active ? 5 : 3,BlurRadius=active ? 14 : 10,Opacity=active ? 0.3 : 0.18,RenderingBias=RenderingBias.Performance};
@@ -26,7 +26,7 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(tile,label+" Metrics");
         overviewTiles.Add(label,tile);
         tile.Click+=(_,_)=>SelectMetric(focusedMetric==label ? null : label);
-        tile.MouseEnter+=(_,_)=> {if(focusedMetric!=label && SystemParameters.ClientAreaAnimation)tile.RenderTransform=new TranslateTransform(0,-1);};
+        tile.MouseEnter+=(_,_)=> {if(focusedMetric!=label && SystemParameters.ClientAreaAnimation)tile.RenderTransform=Transform.Identity;};
         tile.MouseLeave+=(_,_)=>ApplyMetricFocus();
         return tile;
     }
@@ -41,8 +41,8 @@ public partial class MainWindow
         {
             bool active=name==focusedMetric;tile.IsChecked=active;
             tile.Opacity=focusedMetric is null || active ? 1 : 0.72;
-            tile.RenderTransform=new TranslateTransform(0,active && SystemParameters.ClientAreaAnimation ? -1 : 0);
-            var card=(Border)tile.Content;card.Background=Brush(active ? "#2B3240" : "#232A35");card.BorderBrush=SurfaceBorder(active);card.Effect=SurfaceShadow(active);
+            tile.RenderTransform=Transform.Identity;
+            var card=(Border)tile.Content;card.Background=Brush(active ? "#18181C" : "#101012");card.BorderBrush=SurfaceBorder(active);card.Effect=null;
         }
     }
 }

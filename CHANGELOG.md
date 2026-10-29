@@ -1,5 +1,13 @@
 # Changes
 
+## 0.6.0 Alpha
+
+- Replace the sidebar in both live and simulation modes with a compact shared black console, integrated hardware columns, full-width 16-meter topology, status cells and thermal/profile areas.
+- Use fixed 1240 × 720 normal geometry, maximized Grid reflow, native manual-resize blocking and an explicit minimum logical work-area policy; retain minimize/restore/keyboard maximization.
+- Replace scrolling lists with complete sensor/component/property/form/history/warning pagination and measured full-text detail pages.
+- Add keyboard-operable eight-item result selectors; preserve actual CPU/memory Usage history, real provider readings, privacy, simulation isolation and AS Monogram.
+- Apply deeper crimson, white text and subtle inset controls. Alpha development artifacts only; no tag or release.
+
 ## 0.5.0 Alpha
 
 - Adapt the supplied telemetry-suite design into seven native WPF simulation pages with charcoal, deep red and white styling; retain AS Monogram and real monitoring.

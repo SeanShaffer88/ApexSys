@@ -33,7 +33,7 @@ public partial class MainWindow
     private void ExitSimulationClick(object sender,RoutedEventArgs e)=>ExitSimulation();
     private void InitializeSimulation()
     {
-        var button=SimulationButton("◇    Simulation Lab",EnterSimulation);button.HorizontalContentAlignment=HorizontalAlignment.Left;Navigation.Children.Add(button);
+        var button=SimulationButton("◇    Simulation Lab",EnterSimulation);button.HorizontalContentAlignment=HorizontalAlignment.Left;SecondaryNavigation.Children.Add(button);
         simulationTimer.Tick+=(_,_)=>TickSimulation();Closed+=(_,_)=>{simulationTimer.Stop();simulation?.Dispose();simulationAudio.Dispose();};
     }
     public void EnterSimulation()
@@ -43,24 +43,24 @@ public partial class MainWindow
     }
     public void ExitSimulation()
     {
-        simulationTimer.Stop();simulation?.Dispose();simulation=null;simulationAudio.Stop();simulationCanvas=null;simulationGauges.Clear();simulationCharts.Clear();simulationLabels.Clear();
+        simulationTimer.Stop();simulation?.Dispose();simulation=null;RestoreLiveNavigation();simulationAudio.Stop();simulationCanvas=null;simulationGauges.Clear();simulationCharts.Clear();simulationLabels.Clear();
         SimulationBanner.Visibility=Visibility.Collapsed;category="Overview";MachineLabel.Text=Current?.Machine.ToUpperInvariant()+" / System Information";OpenButton.IsEnabled=true;ExportButton.IsEnabled=Current is not null;LiveButton.Visibility=IsSnapshot ? Visibility.Visible : Visibility.Collapsed;
         if(!closing)timer.Start();Render();
     }
-    public void SelectSimulationTab(string tab){if(!SimulationTabs.Contains(tab))throw new ArgumentException("Unknown simulation tab.");simulationTab=tab;ContentScroll.ScrollToTop();RenderSimulation();}
+    public void SelectSimulationTab(string tab){if(!SimulationTabs.Contains(tab))throw new ArgumentException("Unknown simulation tab.");simulationTab=tab;ResetSharedPaging();RenderSimulation();}
     private void RenderSimulation()
     {
         if(simulation is null)return;
-        Body.Children.Clear();simulationLabels.Clear();simulationCharts.Clear();simulationGauges.Clear();simulationCanvas=null;comparisonPanel=null;phaseProgress=null;overallProgress=null;
+        BeginSharedContent();Body.Children.Clear();simulationLabels.Clear();simulationCharts.Clear();simulationGauges.Clear();simulationCanvas=null;comparisonPanel=null;phaseProgress=null;overallProgress=null;
         PageTitle.Text="Simulation Lab";PageSubtitle.Text="Fictional 8C / 16T profile · illustrative indices · no real hardware workload";PageSubtitle.Visibility=Visibility.Visible;PageActions.Visibility=Visibility.Collapsed;SearchRow.Visibility=Visibility.Collapsed;
-        OpenButton.IsEnabled=false;ExportButton.IsEnabled=false;LiveButton.Visibility=Visibility.Collapsed;MachineLabel.Text=SimulationEngine.Mode;SimulationBanner.Visibility=Visibility.Visible;
-        foreach(var button in navigation.Values){button.Background=Brush("#1D2028");button.Foreground=Brush("#FFFFFF");}
-        var tabs=new WrapPanel();foreach(string name in SimulationTabs){string selected=name;var tab=SimulationButton(name,()=>SelectSimulationTab(selected));if(name==simulationTab)tab.Background=Brush("#A43242");tabs.Children.Add(tab);}Body.Children.Add(tabs);
-        var options=new WrapPanel();void Toggle(string title,bool initial,Action<bool> change){var box=new CheckBox {Content=title,IsChecked=initial,Foreground=Brush("#FFFFFF"),FontSize=11,Margin=new Thickness(0,3,10,7)};box.Click+=(_,_)=>change(box.IsChecked==true);options.Children.Add(box);}
-        Toggle("Reduced Motion",simulationReducedMotion,v=>{simulationReducedMotion=v;RefreshSimulation();});Toggle("Events",simulationEvents,v=>{simulationEvents=v;if(!v)simulationAudio.Stop();});Toggle("Fan",simulationFan,v=>{simulationFan=v;UpdateSimulationAudio();});Toggle("Obsidian",simulationObsidian,v=>{simulationObsidian=v;RenderSimulation();});Toggle("OLED",simulationOled,v=>{simulationOled=v;RenderSimulation();});Body.Children.Add(options);
+        OpenButton.IsEnabled=false;ExportButton.IsEnabled=true;LiveButton.Visibility=Visibility.Collapsed;MachineLabel.Text=SimulationEngine.Mode;SimulationBanner.Visibility=Visibility.Visible;
+        foreach(var button in navigation.Values){button.Background=Brush("#08080A");button.Foreground=Brush("#FFFFFF");}
+        var tabs=new UniformGrid {Columns=7};Navigation.Children.Clear();foreach(string name in SimulationTabs){string selected=name;var tab=SimulationButton(name,()=>SelectSimulationTab(selected));if(name==simulationTab)tab.Background=Brush("#761C29");tabs.Children.Add(tab);}Navigation.Children.Add(tabs);Navigation.Columns=1;
+        var options=new WrapPanel();SharedModeControls.Children.Clear();void Toggle(string title,bool initial,Action<bool> change){var box=new CheckBox {Content=title,IsChecked=initial,Foreground=Brush("#FFFFFF"),FontSize=11,Margin=new Thickness(0,3,10,7)};box.Click+=(_,_)=>change(box.IsChecked==true);options.Children.Add(box);}
+        Toggle("Reduced Motion",simulationReducedMotion,v=>{simulationReducedMotion=v;RefreshSimulation();});Toggle("Events",simulationEvents,v=>{simulationEvents=v;if(!v)simulationAudio.Stop();});Toggle("Fan",simulationFan,v=>{simulationFan=v;UpdateSimulationAudio();});Toggle("Obsidian",simulationObsidian,v=>{simulationObsidian=v;RenderSimulation();});Toggle("OLED",simulationOled,v=>{simulationOled=v;RenderSimulation();});SharedModeControls.Children.Add(options);
         switch(simulationTab)
         {
-            case "System Overview":RenderSimulationOverview();break;
+            case "System Overview":RenderDenseOverview(true);break;
             case "CPU Inspector":RenderSimulationCpu();break;
             case "GPU & Graphics":RenderSimulationGpu();break;
             case "Memory & Storage":RenderSimulationMemory();break;
@@ -68,7 +68,7 @@ public partial class MainWindow
             case "Benchmarks":RenderSimulationBenchmark();break;
             case "Stress":RenderSimulationStress();break;
         }
-        var exports=new WrapPanel();exports.Children.Add(SimulationButton("Save Simulation JSON",()=>SaveSimulation(false)));exports.Children.Add(SimulationButton("Save Diagnostics",()=>SaveSimulation(true)));exports.Children.Add(SimulationButton("Copy Diagnostics Text",()=>{Clipboard.SetText(simulation.DiagnosticsText());Notice("Privacy-safe modeled diagnostics copied.");}));Body.Children.Add(exports);RefreshSimulation();
+        var exports=new WrapPanel();exports.Children.Add(SimulationButton("Save Simulation JSON",()=>SaveSimulation(false)));exports.Children.Add(SimulationButton("Save Diagnostics",()=>SaveSimulation(true)));exports.Children.Add(SimulationButton("Copy Diagnostics Text",()=>{Clipboard.SetText(simulation.DiagnosticsText());Notice("Privacy-safe modeled diagnostics copied.");}));if(simulationTab!="System Overview")Body.Children.Add(exports);RefreshSimulation();if(simulationTab!="System Overview")FinalizeSharedPaging();
     }
     private Button SimulationButton(string label,Action action){var b=new Button {Content=label,Foreground=Brush("#FFFFFF"),Padding=new Thickness(8,5,8,5),Margin=new Thickness(0,0,5,5),FontSize=11};b.Click+=(_,_)=>{try{action();}catch(Exception ex){Notice("Simulation: "+ex.Message);}};return b;}
     private TextBlock SimulationLabel(string key,double size=12){var label=Text("",size,"#FFFFFF");label.Margin=new Thickness(0,0,0,7);simulationLabels[key]=label;return label;}
@@ -77,7 +77,7 @@ public partial class MainWindow
     {
         var cards=new UniformGrid {Columns=2};foreach(string key in new[]{"CPU","GPU","Memory","Cooling"}){var stack=new StackPanel();stack.Children.Add(Text(key+" · Modeled",11));stack.Children.Add(SimulationLabel(key,13));cards.Children.Add(Panel(stack,new Thickness(0,0,7,7)));}Body.Children.Add(cards);
         AddSimulationChart("Thermal Envelope", "°C",p=>p.CpuTemperature,p=>p.GpuTemperature,110);
-        Body.Children.Add(Text("Logical Processors · Eight SMT Pairs · C0 T0/T1 share Core 0",11));var grid=new UniformGrid {Columns=8};for(int i=0;i<16;i++){var stack=new StackPanel();stack.Children.Add(Text("C"+i/2+" / T"+i,10));var gauge=new ProgressBar {Maximum=100,Height=7,Foreground=Brush("#A73543"),Background=Brush("#343844"),Margin=new Thickness(0,4,7,8)};simulationGauges.Add(gauge);stack.Children.Add(gauge);grid.Children.Add(stack);}Body.Children.Add(grid);
+        Body.Children.Add(Text("Logical Processors · Eight SMT Pairs · C0 T0/T1 share Core 0",11));var grid=new UniformGrid {Columns=8};for(int i=0;i<16;i++){var stack=new StackPanel();stack.Children.Add(Text("C"+i/2+" / T"+i,10));var gauge=new ProgressBar {Maximum=100,Height=7,Foreground=Brush("#8D2638"),Background=Brush("#343844"),Margin=new Thickness(0,4,7,8)};simulationGauges.Add(gauge);stack.Children.Add(gauge);grid.Children.Add(stack);}Body.Children.Add(grid);
         SimulationDetail("Illustrative System Profile","Apex Board X · AM5-style socket · UEFI profile 1.0 · 850 W PSU · fictional Windows 11 x64 profile. Not host OS, motherboard or power detection.");
     }
     private void RenderSimulationCpu()
@@ -104,11 +104,11 @@ public partial class MainWindow
     {
         var actions=new WrapPanel();actions.Children.Add(SimulationButton("Run Five Phases",()=>StartSimulation(false)));actions.Children.Add(SimulationButton("Cancel",CancelSimulation));Body.Children.Add(actions);
         Body.Children.Add(SimulationLabel("Phase"));phaseProgress=SimulationProgress();Body.Children.Add(phaseProgress);Body.Children.Add(SimulationLabel("Overall"));overallProgress=SimulationProgress();Body.Children.Add(overallProgress);Body.Children.Add(SimulationLabel("Checklist",11));
-        simulationCanvas=new Canvas {Height=85,ClipToBounds=true,Background=Brush(simulationOled ? "#000000" : simulationObsidian ? "#13151A" : "#252B35"),Margin=new Thickness(0,5,0,7)};System.Windows.Automation.AutomationProperties.SetName(simulationCanvas,"Illustrative native scene, no measured rendering workload");Body.Children.Add(simulationCanvas);
+        simulationCanvas=new Canvas {Height=85,ClipToBounds=true,Background=Brush(simulationOled ? "#000000" : simulationObsidian ? "#08080A" : "#101012"),Margin=new Thickness(0,5,0,7)};System.Windows.Automation.AutomationProperties.SetName(simulationCanvas,"Illustrative native scene, no measured rendering workload");Body.Children.Add(simulationCanvas);
         var console=SimulationLabel("Console",11);console.FontFamily=new FontFamily("Consolas");console.MaxHeight=72;Body.Children.Add(console);Body.Children.Add(SimulationLabel("Summary"));
         var filter=Picker(new object[]{"All","CPU","GPU","Memory"},comparisonFilter);filter.SelectionChanged+=(_,_)=>{comparisonFilter=filter.SelectedItem?.ToString() ?? "All";RenderComparisonBars();};Body.Children.Add(filter);comparisonPanel=new StackPanel();Body.Children.Add(comparisonPanel);RenderComparisonBars();
     }
-    private ProgressBar SimulationProgress()=>new(){Maximum=1,Height=6,Foreground=Brush("#A73543"),Background=Brush("#343844"),Margin=new Thickness(0,0,0,7)};
+    private ProgressBar SimulationProgress()=>new(){Maximum=1,Height=6,Foreground=Brush("#8D2638"),Background=Brush("#343844"),Margin=new Thickness(0,0,0,7)};
     private void RenderComparisonBars()
     {
         if(comparisonPanel is null || simulation is null)return;comparisonPanel.Children.Clear();var run=simulation.Export();
@@ -116,7 +116,7 @@ public partial class MainWindow
         {
             double value=group=="CPU" ? run.CpuIndex : group=="GPU" ? run.GpuIndex : run.MemoryIndex;comparisonPanel.Children.Add(Text(group+" · invented comparison coefficients",11));
             foreach((string name,double coefficient) in new[]{("Illustrative A",0.8),("Apex modeled",1.0),("Illustrative B",1.2)})
-            {var row=new DockPanel();var label=Text($"{name} · {value*coefficient:0.0}",11);label.Width=155;DockPanel.SetDock(label,Dock.Left);row.Children.Add(label);row.Children.Add(new ProgressBar {Maximum=250,Value=value*coefficient,Height=6,Foreground=Brush("#A43242"),Background=Brush("#343844"),Margin=new Thickness(0,7,0,7)});comparisonPanel.Children.Add(row);}
+            {var row=new DockPanel();var label=Text($"{name} · {value*coefficient:0.0}",11);label.Width=155;DockPanel.SetDock(label,Dock.Left);row.Children.Add(label);row.Children.Add(new ProgressBar {Maximum=250,Value=value*coefficient,Height=6,Foreground=Brush("#761C29"),Background=Brush("#343844"),Margin=new Thickness(0,7,0,7)});comparisonPanel.Children.Add(row);}
         }
         comparisonPanel.Children.Add(Text(SimulationEngine.Methodology,11,"#D0D3DA"));
     }
@@ -149,7 +149,8 @@ public partial class MainWindow
         Label("Console",string.Join("\n",simulation.Console.TakeLast(4)));Label("Summary",$"{simulation.Status} · CPU {run.CpuIndex:0.0} · GPU {run.GpuIndex:0.0} · Memory {run.MemoryIndex:0.0} · Storage {run.StorageIndex:0.0}\nComposite {run.CompositeIndex:0.0} · peaks CPU {run.PeakCpuTemperature:0.0} / GPU {run.PeakGpuTemperature:0.0} °C · {run.PeakPowerWatts:0} W");
         Label("Stress",$"{simulation.Status} · {simulation.ElapsedSeconds:0.00} modeled seconds\nCPU {s.Temperature:0.0} °C (peak {run.PeakCpuTemperature:0.0}) · GPU {s.GpuTemperature:0.0} °C (peak {run.PeakGpuTemperature:0.0})\nCPU / GPU {s.CpuPowerWatts:0} / {s.GpuPowerWatts:0} W · system {s.PsuWatts:0} W\nFan {s.FanRpm} RPM · Pump {s.PumpRpm} RPM · {s.Voltage:0.00} V");Label("Warning",s.Cutoff ? "93.5 °C CUTOFF LATCHED — Reset required" : simulation.ThermalWarning ? "THERMAL WARNING — approaching 93.5 °C cutoff" : "Warning threshold 85 °C · safety cutoff 93.5 °C");
         for(int i=0;i<simulationGauges.Count;i++){simulationGauges[i].Value=s.Loads[i];simulationGauges[i].ToolTip=$"Modeled T{i}: {s.Loads[i]:0}%";}foreach(var chart in simulationCharts){chart.Data=simulation.History;chart.InvalidateVisual();}
-        if(simulationCanvas is not null){var canvas=simulationCanvas;canvas.Children.Clear();double width=Math.Max(240,canvas.ActualWidth),time=simulationReducedMotion ? 0 : s.Tick*SimulationEngine.TickSeconds;int phase=Math.Min(4,Math.Max(0,(s.Tick-1)/15));for(int i=0;i<12;i++){double x=20+i*(width-40)/12,y=10+Math.Abs(Math.Sin(time+i))*45;if(phase==1)canvas.Children.Add(new Line {X1=width/2,Y1=3,X2=x,Y2=y+15,Stroke=Brush("#A73543"),StrokeThickness=1});Shape shape=phase==3 ? new Polygon {Points=new PointCollection([new(0,15),new(8,0),new(16,15)]),Fill=Brush(i%2==0 ? "#A43242" : "#B9BEC8")} : new Ellipse {Width=9,Height=9,Fill=Brush("#A43242")};Canvas.SetLeft(shape,x);Canvas.SetTop(shape,y);canvas.Children.Add(shape);}}
+        if(simulationCanvas is not null){var canvas=simulationCanvas;canvas.Children.Clear();double width=Math.Max(240,canvas.ActualWidth),time=simulationReducedMotion ? 0 : s.Tick*SimulationEngine.TickSeconds;int phase=Math.Min(4,Math.Max(0,(s.Tick-1)/15));for(int i=0;i<12;i++){double x=20+i*(width-40)/12,y=10+Math.Abs(Math.Sin(time+i))*45;if(phase==1)canvas.Children.Add(new Line {X1=width/2,Y1=3,X2=x,Y2=y+15,Stroke=Brush("#8D2638"),StrokeThickness=1});Shape shape=phase==3 ? new Polygon {Points=new PointCollection([new(0,15),new(8,0),new(16,15)]),Fill=Brush(i%2==0 ? "#761C29" : "#B9BEC8")} : new Ellipse {Width=9,Height=9,Fill=Brush("#761C29")};Canvas.SetLeft(shape,x);Canvas.SetTop(shape,y);canvas.Children.Add(shape);}}
+        UpdateSharedHeader();UpdateDenseOverview();
         StatusLabel.Text=DateTime.UtcNow<noticeExpires ? simulationNotice : "Modeled data only · 120 ms logical cadence · real monitoring isolated";
     }
     private void SaveSimulation(bool diagnostics)
@@ -176,7 +177,7 @@ public sealed class SimulationChart : FrameworkElement
         for(int i=0;i<3;i++){double y=top+(bottom-top)*i/2;dc.DrawLine(new Pen(Brushes.DimGray,0.5),new Point(left,y),new Point(right,y));Label((Maximum*(2-i)/2).ToString("0"),0,y-5);}Label(Unit,0,bottom+6);Label("Modeled time (s)",Math.Max(left,(left+right)/2-40),bottom+5);
         if(Data.Count<2){Label("Run a modeled benchmark / stress to collect telemetry",left+3,top+15);return;}
         var end=Data[^1].Time;var start=Data[0].Time;double span=(end-start).TotalSeconds;Label("−"+span.ToString("0.0"),left,bottom+5);Label("0",right-8,bottom+5);
-        void Series(Func<SimulationTelemetry,double> selector,Brush brush,bool dashed){var points=Data.Select(p=>new Point(TimePosition(p.Time,start,end,left,right),bottom-(bottom-top)*Math.Clamp(selector(p)/Maximum,0,1))).ToArray();var geometry=new StreamGeometry();using(var context=geometry.Open()){context.BeginFigure(points[0],false,false);context.PolyLineTo(points.Skip(1).ToArray(),true,false);}geometry.Freeze();var pen=new Pen(brush,1.6);if(dashed)pen.DashStyle=new DashStyle([5d,3d],0);dc.DrawGeometry(null,pen,geometry);}
-        if(ShowFirst)Series(First,new SolidColorBrush(Color.FromRgb(167,53,67)),false);if(ShowSecond)Series(Second,new SolidColorBrush(Color.FromRgb(185,190,200)),true);
+        void Series(Func<SimulationTelemetry,double> selector,Brush brush,bool dashed){var points=Data.Where(p=>double.IsFinite(selector(p))).Select(p=>new Point(TimePosition(p.Time,start,end,left,right),bottom-(bottom-top)*Math.Clamp(selector(p)/Maximum,0,1))).ToArray();if(points.Length<2)return;var geometry=new StreamGeometry();using(var context=geometry.Open()){context.BeginFigure(points[0],false,false);context.PolyLineTo(points.Skip(1).ToArray(),true,false);}geometry.Freeze();var pen=new Pen(brush,1.6);if(dashed)pen.DashStyle=new DashStyle([5d,3d],0);dc.DrawGeometry(null,pen,geometry);}
+        if(ShowFirst)Series(First,new SolidColorBrush(Color.FromRgb(141,38,56)),false);if(ShowSecond)Series(Second,new SolidColorBrush(Color.FromRgb(185,190,200)),true);
     }
 }

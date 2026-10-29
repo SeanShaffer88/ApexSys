@@ -24,6 +24,7 @@ public partial class MainWindow : Window
         MaximizeGlyph.Text = maximized ? "\uE923" : "\uE922";
         MaximizeButton.ToolTip = maximized ? "Restore" : "Maximize";
         AutomationProperties.SetName(MaximizeButton, maximized ? "Restore" : "Maximize");
+        ApplyWindowModeLayout();
     }
     private readonly MonitorService monitor = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(2) };
@@ -32,18 +33,18 @@ public partial class MainWindow : Window
     private Snapshot? live, snapshot;
     private string category = "Overview";
     private bool paused, busy, scanning, fahrenheit, closing;
-    private TextBlock? cpuValue, memoryValue, temperatureValue, memoryHint, temperatureHint, netValue, gpuTemperatureValue, gpuUsageValue, gpuHint;
     public Task? Initialization { get; private set; }
     public Snapshot? Current => snapshot ?? live;
     public bool IsSnapshot => snapshot is not null;
     public ActivityChart Chart => chart;
     private static Brush Brush(string hex) => (Brush)new BrushConverter().ConvertFromString(hex)!;
-    private static TextBlock Text(string text, double size = 13, string color = "#EBEDF4") => new() { Text = text, FontSize = size, Foreground = Brush(color), VerticalAlignment = VerticalAlignment.Center };
-    private static Border Panel(UIElement child, Thickness? margin = null) => new() { Background = Brush("#222731"), BorderBrush = SurfaceBorder(), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9), Padding = new Thickness(14), Margin = margin ?? new Thickness(0,0,0,12), Child = child, Effect = SurfaceShadow() };
+    private static TextBlock Text(string text, double size = 13, string color = "#FFFFFF") => new() { Text = text, FontSize = size, Foreground = Brush(color), VerticalAlignment = VerticalAlignment.Center };
+    private static Border Panel(UIElement child, Thickness? margin = null) => new() { Background = Brush("#101012"), BorderBrush = SurfaceBorder(), BorderThickness = new Thickness(0,0,0,1), CornerRadius = new CornerRadius(0), Padding = new Thickness(14), Margin = margin ?? new Thickness(0,0,0,12), Child = child, Effect = null };
     public MainWindow()
     {
         InitializeComponent();
         InitializeSimulation();
+        InitializeFixedShell();
         try{settings=UserSettings.Load();}catch(Exception ex){StatusLabel.Text="Settings: "+ex.Message;}
         fahrenheit=settings.Fahrenheit;UnitButton.Content=fahrenheit ? "°F" : "°C";
         SearchBox.Text = "";
@@ -54,12 +55,12 @@ public partial class MainWindow : Window
             string name = Inventory.Names[i];
             var button = new Button { Content = $"{icons[i]}    {name}", HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(10,8,4,8), Margin = new Thickness(0,0,0,3), FontSize = 12, BorderBrush = Brushes.Transparent, Background = Brushes.Transparent };
             // A stretching content panel preserves left alignment inside the shared rounded template.
-            button.Content = new TextBlock { Text = $"{icons[i]}    {UiLabels.Header(name)}", Width = 136 };
+            button.Content = new TextBlock { Text = CompactNavigation(name), TextTrimming=TextTrimming.CharacterEllipsis, TextWrapping=TextWrapping.NoWrap };button.ToolTip=UiLabels.Header(name);button.FontSize=10;button.Padding=new Thickness(4,4,4,4);button.Margin=new Thickness(2,0,2,2);
             button.Click += (_,_) => SelectCategory(name);
             navigation.Add(name, button); Navigation.Children.Add(button);
         }
         timer.Tick += async (_,_) => await Poll();
-        ContentScroll.SizeChanged += (_,_) => SizeOverviewChart();
+        ContentHost.SizeChanged += (_,_) => ApplyWindowModeLayout();
         Activated+=(_,_)=>UpdatePollingInterval();Deactivated+=(_,_)=>UpdatePollingInterval();
         Loaded += (_,_) => Initialization = InitializeAsync();
         Closed += (_,_) => { closing = true; thermalNotifier.Dispose();benchmarkCancellation?.Cancel(); timer.Stop(); if (!busy && !scanning) monitor.Dispose(); };
@@ -92,7 +93,7 @@ public partial class MainWindow : Window
             var sample = await Task.Run(monitor.Read);
             if (closing || paused || snapshot is not null || IsSimulation) return;
             live.Sample = sample; live.CapturedAt = sample.Time;
-            chart.Add(sample);RecordTelemetry(sample);
+            chart.Add(sample);RecordTelemetry(sample);UpdateSharedHeader();UpdateDenseOverview();
             if(category == "Overview" && string.IsNullOrWhiteSpace(SearchBox.Text)) UpdateMetrics();
             else if(category == "Sensors") UpdateSensorView(sample);
             LiveLabel.Text = $"●  Live · {timer.Interval.TotalSeconds:0} Sec";
@@ -104,34 +105,36 @@ public partial class MainWindow : Window
     public void SelectCategory(string name)
     {
         if(IsSimulation){ExitSimulation();}
-        category = name; SearchBox.Text = ""; ContentScroll.ScrollToTop(); Render();
+        category = name; SearchBox.Text = ""; ResetSharedPaging(); Render();
     }
     private void Render()
     {
         if(Body is null) return;
         if(IsSimulation){RenderSimulation();return;}
-        foreach(var n in navigation) { n.Value.Background = Brush(n.Key == category ? "#3B252E" : "#1D2028"); n.Value.Foreground = Brush(n.Key == category ? "#D48690" : "#A3AABB"); }
+        foreach(var n in navigation) { n.Value.Background = Brush(n.Key == category ? "#681824" : "#08080A"); n.Value.Foreground = Brush(n.Key == category ? "#D48690" : "#A3AABB"); }
         PageTitle.Text = category == "Overview" ? "System Overview" : UiLabels.Header(category);
         PageSubtitle.Text = snapshot is not null ? $"Saved snapshot · {snapshot.Machine} · {snapshot.CapturedAt:g}" : category == "Overview" ? "A closer look at what powers your PC." : category == "Sensors" ? "Live readings reported by your hardware. Unsupported sensors stay unavailable." : "Device specifications reported by Windows.";
         if(category=="Benchmark") PageSubtitle.Text="Measure CPU and memory performance. Compare your runs on this PC.";
         if(chart.Parent is System.Windows.Controls.Panel chartParent) chartParent.Children.Remove(chart);
-        Body.Children.Clear();
+        BeginSharedContent();Body.Children.Clear();
         if(Current is null) { Body.Children.Add(Panel(Text("Scanning your computer… Hardware details will appear here.",16))); return; }
         bool compactOverview=category=="Overview" && string.IsNullOrWhiteSpace(SearchBox.Text);
         PageSubtitle.Visibility=compactOverview ? Visibility.Collapsed : Visibility.Visible;
-        PageTitle.FontSize=compactOverview ? 22 : 24;
+        PageTitle.FontSize=11;
         PageHeader.Margin=compactOverview ? new Thickness(0,3,0,6) : new Thickness(0,7,0,14);
         SearchRow.Margin=compactOverview ? new Thickness(0,8,0,0) : new Thickness(0);
-        ToolbarRow.Height=new GridLength(compactOverview ? 40 : 46);
-        ContentScroll.Padding=compactOverview ? new Thickness(0,2,0,0) : new Thickness(0,0,10,0);
+        ToolbarRow.Height=new GridLength(0);
+        ContentHost.Padding=new Thickness(0);
         SearchBox.IsEnabled=category!="Benchmark" && !AdvancedViews.Contains(category);
         PageActions.Visibility=category=="Benchmark" || (AdvancedViews.Contains(category) && category!="Thermal History") ? Visibility.Collapsed : Visibility.Visible;
         SearchRow.Visibility=category=="Benchmark" || AdvancedViews.Contains(category) ? Visibility.Collapsed : Visibility.Visible;
+        UpdateSharedHeader();
         if(AdvancedViews.Contains(category))RenderAdvanced();
         else if(category=="Benchmark") RenderBenchmark();
         else if(category == "Overview" && string.IsNullOrWhiteSpace(SearchBox.Text)) RenderOverview();
         else if(category == "Sensors") RenderSensors();
         else RenderDetails(category == "Overview" ? Current.Categories : Current.Categories.Where(c => c.Name == category));
+        if(category!="Overview" || !string.IsNullOrWhiteSpace(SearchBox.Text))FinalizeSharedPaging();
     }
     private string First(string name)
     {
@@ -141,33 +144,8 @@ public partial class MainWindow : Window
         return list[0].Name;
     }
     private string Temperature(float value) => fahrenheit ? $"{value*1.8+32:0.#} °F" : $"{value:0.#} °C";
-    private void UpdateMetrics()
-    {
-        if(Current?.Sample is not { } s)return;
-        if(cpuValue is not null)cpuValue.Text=s.CpuPercent is double c ? $"{c:0.#} %" : "—";
-        if(memoryValue is not null){memoryValue.Text=Inventory.Bytes(s.MemoryUsed);memoryHint!.Text=$"{s.MemoryPercent:0.#}% of {Inventory.Bytes(s.MemoryTotal)} usable";}
-        var cpuTemp=Telemetry.CpuTemperature(s);
-        if(temperatureValue is not null)
-        {
-            temperatureValue.Text=cpuTemp is float t ? Temperature(t) : "Unavailable";temperatureValue.FontSize=cpuTemp is not null ? 12 : 11;
-            temperatureHint!.Text=cpuTemp is not null ? "Hottest reported CPU sensor" : snapshot is not null ? "Not recorded in this snapshot" : MonitorService.AccessWarning ?? "No compatible CPU temperature reported";
-        }
-        var gpu=GpuMetrics.Select(Current,settings.SelectedGpu);
-        if(gpuUsageValue is not null)
-        {
-            gpuTemperatureValue!.Text=gpu?.Temperature is float gt ? Temperature(gt) : "Unavailable";gpuTemperatureValue.FontSize=gpu?.Temperature is not null ? 12 : 11;
-            gpuUsageValue.Text=gpu?.Usage is float load ? $"{load:0.#} %" : "Unavailable";gpuUsageValue.FontSize=gpu?.Usage is not null ? 24 : 16;gpuHint!.Text=gpu?.Name ?? "No compatible GPU core sensor reported";
-        }
-        if(vramValue is not null)
-        {
-            var used=s.Sensors.Where(x=>x.Hardware==gpu?.Name && x.Value.HasValue && x.Type is "Data" or "SmallData").OrderBy(x=>x.Name=="GPU Memory Used" ? 0 : 1).FirstOrDefault(x=>x.Name=="GPU Memory Used" || x.Name=="D3D Dedicated Memory Used");
-            vramValue.Text=used?.Value is float mb ? Inventory.Bytes((ulong)Math.Max(0,mb*(used.Unit=="GB" ? 1073741824d : 1048576d))) : "Unavailable";vramValue.FontSize=used is null ? 16 : 24;vramHint!.Text="Dedicated Graphics Memory";
-        }
-        if(networkCardValue is not null){networkCardValue.Text=$"↓ {Inventory.Bytes((ulong)Math.Max(0,s.ReceiveBytesPerSecond))}/s";networkCardHint!.Text=$"↑ {Inventory.Bytes((ulong)Math.Max(0,s.SendBytesPerSecond))}/s";}
-        if(storageCardValue is not null){storageCardValue.Text=s.SystemDriveTotal is >0 && s.SystemDriveFree is ulong free ? $"{100d*(s.SystemDriveTotal.Value-free)/s.SystemDriveTotal.Value:0.#} %" : "Unavailable";storageCardValue.FontSize=s.SystemDriveTotal is >0 ? 24 : 16;storageCardHint!.Text=s.SystemDriveFree is ulong f ? Inventory.Bytes(f)+" Free" : "Not Recorded";}
-        if(netValue is not null)netValue.Text=$"↓ {Inventory.Bytes((ulong)Math.Max(0,s.ReceiveBytesPerSecond))}/s   ↑ {Inventory.Bytes((ulong)Math.Max(0,s.SendBytesPerSecond))}/s";
-    }
-    private void RenderDetails(IEnumerable<Category> categories)
+    private void UpdateMetrics()=>UpdateDenseOverview();
+    private void LegacyRenderDetails(IEnumerable<Category> categories)
     {
         int count=0;string query=SearchBox.Text.Trim();
         foreach(var c in categories)
@@ -189,7 +167,7 @@ public partial class MainWindow : Window
         }
         if(count==0) Body.Children.Add(Panel(Text(query.Length>0 ? "No matching hardware or specifications." : "No devices reported in this category.",15,"#A3ABBD")));
     }
-    private void RenderSensors()
+    private void LegacyRenderSensors()
     {
         SensorVisualRebuilds++;sensorValueLabels.Clear();
         var readings=Current?.Sample?.Sensors ?? [];
@@ -214,13 +192,11 @@ public partial class MainWindow : Window
     private static string SensorKey(SensorReading s,int index)=>$"{s.Hardware}|{s.Name}|{s.Type}|{index}";
     public void UpdateSensorView(LiveSample sample)
     {
-        string q=SearchBox.Text.Trim();var values=new Dictionary<string,SensorReading>();
-        foreach(var group in sample.Sensors.Where(s=>s.Hardware.Contains(q,StringComparison.OrdinalIgnoreCase)||s.Name.Contains(q,StringComparison.OrdinalIgnoreCase)||s.Type.Contains(q,StringComparison.OrdinalIgnoreCase)).GroupBy(s=>s.Hardware))
-        {int i=0;foreach(var sensor in group)values[SensorKey(sensor,i++)]=sensor;}
-        if(!values.Keys.ToHashSet().SetEquals(sensorValueLabels.Keys)){double offset=ContentScroll.VerticalOffset;Render();ContentScroll.ScrollToVerticalOffset(offset);return;}
-        foreach(var (key,sensor) in values){string text=SensorText(sensor);if(sensorValueLabels[key].Text!=text)sensorValueLabels[key].Text=text;}
+        var readings=FilteredSensors(sample).Select((sensor,index)=>(sensor,index)).Skip(sensorPage*SensorPageSize).Take(SensorPageSize).ToList();
+        if(!readings.Select(x=>SensorKey(x.sensor,x.index)).ToHashSet().SetEquals(sensorValueLabels.Keys)){Render();return;}
+        foreach(var row in readings)sensorValueLabels[SensorKey(row.sensor,row.index)].Text=SensorText(row.sensor);
     }
-    private void SearchChanged(object sender,TextChangedEventArgs e) => Render();
+    private void SearchChanged(object sender,TextChangedEventArgs e) {ResetSharedPaging();sensorPage=0;Render();}
     private void ToggleUnits(object sender,RoutedEventArgs e) { fahrenheit=!fahrenheit;settings.Fahrenheit=fahrenheit;try{settings.Save();}catch(Exception ex){StatusLabel.Text=ex.Message;}UnitButton.Content=fahrenheit ? "°F" : "°C";Render(); }
     private void TogglePause(object sender,RoutedEventArgs e)
     {
@@ -237,6 +213,7 @@ public partial class MainWindow : Window
     }
     private void ExportReport(object sender,RoutedEventArgs e)
     {
+        if(IsSimulation){SaveSimulation(false);return;}
         if(Current is null)return;
         var dialog=new SaveFileDialog { FileName=$"ApexSys-{Current.CapturedAt:yyyyMMdd-HHmmss}",Filter="ApexSys snapshot (*.json)|*.json|Text report (*.txt)|*.txt|XML report (*.xml)|*.xml",DefaultExt=".json",Title=settings.RedactReports ? "Save Privacy-Safe Report" : "Save Full Report · Includes Identifiers" };
         if(dialog.ShowDialog(this)!=true)return;
@@ -258,12 +235,13 @@ public partial class MainWindow : Window
     private async void ReturnLive(object sender,RoutedEventArgs e)
     {
         snapshot=null;chart.Clear();LiveButton.Visibility=Visibility.Collapsed;PauseButton.IsEnabled=true;RefreshButton.IsEnabled=live is not null;MachineLabel.Text=$"{Environment.MachineName.ToUpperInvariant()} / System Information";
-        LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";Render();await Poll();
+        LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";StatusLabel.Text="Live Monitoring resumed.";Render();await Poll();
     }
     private void ShowDiagnostics(object sender,RoutedEventArgs e)
     {
-        var notes=Current?.Warnings.ToList() ?? [];
+        if(IsSimulation){ShowPagedText("Modeled Diagnostics",simulation!.DiagnosticsText());return;}
+        var notes=(Current?.Warnings ?? []).Concat(healthWarnings).Concat(monitor.DeviceWarnings).Distinct().ToList();
         if(monitor.SensorWarning is not null && snapshot is null && !notes.Contains(monitor.SensorWarning))notes.Add(monitor.SensorWarning);
-        MessageBox.Show(this,notes.Count>0 ? string.Join("\n\n",notes) : "No collection errors were reported.\n\nHardware and Windows permissions determine which sensors are available. Windows device status is not a full S.M.A.R.T. health assessment.\n\nApexSys is an independent app inspired by Speccy; it is not affiliated with Piriform or CCleaner.","Collection Notes",MessageBoxButton.OK,MessageBoxImage.Information);
+        ShowPagedText("Collection Notes",notes.Count>0 ? string.Join("\n\n",notes) : "No collection errors were reported.\n\nHardware and Windows permissions determine which sensors are available. Windows device status is not a full S.M.A.R.T. health assessment.\n\nApexSys is an independent app inspired by Speccy; it is not affiliated with Piriform or CCleaner.");
     }
 }

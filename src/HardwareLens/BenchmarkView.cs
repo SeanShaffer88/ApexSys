@@ -33,11 +33,11 @@ public partial class MainWindow
         profile.SelectionChanged+=(_,_)=>SaveOptions();repeats.SelectionChanged+=(_,_)=>SaveOptions();
         estimate.Text=$"About {BenchmarkSuite.Seconds(settings.BenchmarkProfile)*3*settings.BenchmarkRepetitions:0} Seconds Plus Warmup · Higher Throughput Is Better";intro.Children.Add(estimate);
         var actions=new StackPanel {Orientation=Orientation.Horizontal,Margin=new Thickness(0,18,0,12)};
-        benchmarkStartButton=new Button {Content="Start Benchmark",Background=Brush("#A43242"),IsEnabled=!benchmarkRunning && snapshot is null && live is not null,Name="BenchmarkStartButton"};
+        benchmarkStartButton=new Button {Content="Start Benchmark",Background=Brush("#761C29"),IsEnabled=!benchmarkRunning && snapshot is null && live is not null,Name="BenchmarkStartButton"};
         benchmarkStartButton.Click+=async (_,_)=>await RunBenchmarkAsync(useProfile:true);actions.Children.Add(benchmarkStartButton);
         benchmarkCancelButton=new Button {Content="Cancel",Margin=new Thickness(8,0,0,0),IsEnabled=benchmarkRunning};benchmarkCancelButton.Click+=(_,_)=>CancelBenchmark();actions.Children.Add(benchmarkCancelButton);intro.Children.Add(actions);
         var compare=new Button {Content="Compare Runs",Margin=new Thickness(8,0,0,0)};compare.Click+=(_,_)=>SelectCategory("Compare Benchmarks");actions.Children.Add(compare);
-        benchmarkProgressBar=new ProgressBar {Minimum=0,Maximum=100,Value=benchmarkPercent,Height=5,Foreground=Brush("#A73543"),Background=Brush("#353A48"),BorderThickness=new Thickness(0)};intro.Children.Add(benchmarkProgressBar);
+        benchmarkProgressBar=new ProgressBar {Minimum=0,Maximum=100,Value=benchmarkPercent,Height=5,Foreground=Brush("#8D2638"),Background=Brush("#353A48"),BorderThickness=new Thickness(0)};intro.Children.Add(benchmarkProgressBar);
         benchmarkStageLabel=Text(snapshot is not null ? "Return to live to benchmark this computer." : benchmarkStatus,11,"#A0A8BA");benchmarkStageLabel.Margin=new Thickness(0,10,0,0);intro.Children.Add(benchmarkStageLabel);
         Body.Children.Add(Panel(intro));
         List<BenchmarkResult> history=[];
