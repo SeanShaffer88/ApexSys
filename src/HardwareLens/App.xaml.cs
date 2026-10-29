@@ -24,11 +24,11 @@ public partial class App : Application
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             string folder=Path.GetFullPath(e.Args[1]);
-            window.Loaded+=async (_,_)=>await RunSelfTest(window,folder);
+            window.Loaded+=async (_,_)=>await RunSelfTest(window,folder,e.Args.Contains("--require-cpu-temperature"));
         }
         window.Show();
     }
-    private async Task RunSelfTest(MainWindow window,string folder)
+    private async Task RunSelfTest(MainWindow window,string folder,bool requireCpuTemperature)
     {
         var results=new List<object>();
         void Check(string name,bool ok) { results.Add(new {name,passed=ok});if(!ok)throw new InvalidOperationException("Test failed: "+name); }
@@ -40,7 +40,13 @@ public partial class App : Application
             Check("Real processor inventory",s.Categories.Any(c=>c.Name=="Processor" && c.Devices.Count>0));
             Check("Real operating-system inventory",s.Categories.Any(c=>c.Name=="Operating system" && c.Devices.Count>0));
             Check("All ten inventory categories collected",s.Categories.Count==10);
-            await Task.Delay(2100);await window.Poll();
+            // The first full sensor poll can take longer once privileged motherboard access is available.
+            // Wait for a completed second CPU sample rather than racing the background timer.
+            var warmupDeadline=DateTime.UtcNow.AddSeconds(30);
+            while(s.Sample?.CpuPercent is null && DateTime.UtcNow<warmupDeadline)
+            {
+                await Task.Delay(500);await window.Poll();
+            }
             Check("Real memory reading",s.Sample is {MemoryTotal:>0,MemoryUsed:>0});
             Check("CPU sample after warmup",s.Sample?.CpuPercent is >=0 and <=100);
             Check("Invalid zero temperature readings excluded",s.Sample!.Sensors.Where(x=>x.Type=="Temperature").All(x=>x.Value is >0 and <=150));
@@ -90,6 +96,13 @@ public partial class App : Application
             ((Button)window.FindName("LiveButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(4500);await window.Poll();
             Check("Return to live clears snapshot",!window.IsSnapshot);
             window.SelectCategory("Overview");window.UpdateLayout();await Task.Delay(200);
+            if(requireCpuTemperature)
+            {
+                Check("CPU sensor prerequisites available",MonitorService.AccessWarning is null);
+                var temperatures=s.Sample!.Sensors.Where(x=>x.Type=="Temperature" && x.Value is >0 and <=150 && (x.Hardware.Contains("Ryzen",StringComparison.OrdinalIgnoreCase) || x.Name.StartsWith("CPU",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Intel Core",StringComparison.OrdinalIgnoreCase))).ToList();
+                Check("Real CPU temperature sensor returns a valid reading",temperatures.Count>0);
+                Check("Overview displays the actual CPU temperature",FindText(window,$"{temperatures.Max(x=>x.Value!.Value):0.#} °C"));
+            }
             SaveScreenshot(window,Path.Combine(folder,"live-overview.png"));
             window.Width=800;window.Height=600;window.UpdateLayout();
             var root=(FrameworkElement)window.Content;

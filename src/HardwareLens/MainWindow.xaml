@@ -20,7 +20,7 @@
     <StackPanel DockPanel.Dock="Bottom" Margin="4,12,4,0">
      <Button x:Name="DiagnosticsButton" Content="Collection notes" Click="ShowDiagnostics" HorizontalContentAlignment="Left" FontSize="11" Margin="0,0,0,10"/>
      <TextBlock Text="LOCAL HARDWARE INSPECTION" Foreground="#8F96A8" FontSize="8"/>
-     <TextBlock Text="No account. No cloud.     v0.1.1" Foreground="#8F96A8" FontSize="10" Margin="0,7,0,0"/>
+     <TextBlock Text="No account. No cloud.     v0.1.2" Foreground="#8F96A8" FontSize="10" Margin="0,7,0,0"/>
     </StackPanel>
     <ScrollViewer><StackPanel x:Name="Navigation"/></ScrollViewer>
    </DockPanel>

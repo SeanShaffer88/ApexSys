@@ -6,7 +6,11 @@ Version 0.1.1 adds a compact 900 × 680 default window and a custom dark title b
 
 ## Run
 
-Extract the **entire** Windows portable ZIP and run `HardwareLens.exe`. The self-contained x64 distribution includes .NET; no installer or account is required. Supports Windows 10/11 x64. Start normally first. Some temperature, fan, voltage and motherboard sensors require **Run as administrator** and compatible hardware/drivers. Unsupported or restricted sensors are shown as unavailable. The app does not request elevation automatically.
+Extract the **entire** Windows portable ZIP and run `HardwareLens.exe`. The self-contained x64 distribution includes .NET; no app installer or account is required. Supports Windows 10/11 x64. Windows requests administrator access at launch so CPU, motherboard and other privileged sensors can be read.
+
+CPU temperatures also require the **official signed PawnIO driver**, available from [pawnio.eu](https://pawnio.eu/) ([official release](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0)). Install it once and then restart Hardware Lens. Running as administrator alone is insufficient when this driver is missing. The app detects a missing driver and explains it in the temperature card and Collection notes. Unsupported sensors remain unavailable.
+
+Version 0.1.2 was verified on a Ryzen 7 8700F with PawnIO 2.2.0 and an elevated app: live CPU temperature readings were received and displayed correctly. The driver is installed separately; it is not bundled or silently installed by the app.
 
 ## Features
 
@@ -37,7 +41,7 @@ dotnet run --project src/HardwareLens/HardwareLens.csproj -c Release -- --self-t
 dotnet publish src/HardwareLens/HardwareLens.csproj -c Release -r win-x64 --self-contained true -o artifacts/portable
 ```
 
-The self-test runs real hardware collection, validates memory/CPU readings, renders all twelve views, exercises search, pause, units, snapshot freezing and return to live, and verifies report roundtrips and malformed-file rejection. It also operates the custom minimize, maximize, restore and close buttons and checks control bounds at the minimum window size. It writes JSON results, reports and UI PNGs to the specified folder. These include local hardware information; do not commit them.
+The self-test runs real hardware collection, validates memory/CPU readings, renders all twelve views, exercises search, pause, units, snapshot freezing and return to live, and verifies report roundtrips and malformed-file rejection. It also operates the custom minimize, maximize, restore and close buttons and checks control bounds at the minimum window size. Add `--require-cpu-temperature` to require a real CPU temperature and verify its exact display on hardware with PawnIO installed. The warmup waits for a completed CPU sample because privileged sensor initialization may take longer than the two-second polling interval. It writes JSON results, reports and UI PNGs to the specified folder. These include local hardware information; do not commit them.
 
 ## Dependencies and license
 

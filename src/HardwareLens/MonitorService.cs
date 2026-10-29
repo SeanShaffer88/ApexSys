@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Net.NetworkInformation;
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.PawnIo;
+using System.Security.Principal;
 
 namespace HardwareLens;
 
@@ -11,10 +13,16 @@ public sealed class MonitorService : IDisposable
     private readonly Dictionary<string, (long Received, long Sent)> lastNetwork = [];
     private long previousTick;
     public string? SensorWarning { get; private set; }
+    public static string? AccessWarning => !PawnIo.IsInstalled
+        ? "CPU temperature requires the PawnIO driver. Install the official signed driver from https://pawnio.eu, then restart Hardware Lens."
+        : !new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)
+            ? "CPU temperature requires administrator access. Restart Hardware Lens as administrator."
+            : null;
     public void Initialize()
     {
         try
         {
+            SensorWarning = AccessWarning;
             computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsMemoryEnabled = true, IsMotherboardEnabled = true, IsStorageEnabled = true };
             computer.Open();
         }

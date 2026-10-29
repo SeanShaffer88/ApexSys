@@ -67,7 +67,9 @@ public partial class MainWindow : Window
         {
             var captured = await Task.Run(() => { var result = Inventory.Capture(); monitor.Initialize(); return result; });
             if (closing) return;
-            live = captured; if(snapshot is null) MachineLabel.Text = $"{live.Machine.ToUpperInvariant()} / SYSTEM INFORMATION";
+            live = captured;
+            if(monitor.SensorWarning is not null) live.Warnings.Add(monitor.SensorWarning);
+            if(snapshot is null) MachineLabel.Text = $"{live.Machine.ToUpperInvariant()} / SYSTEM INFORMATION";
             ExportButton.IsEnabled = true; RefreshButton.IsEnabled = true;
         }
         catch (Exception e) { StatusLabel.Text = "Scan failed: " + e.Message; }
@@ -166,7 +168,7 @@ public partial class MainWindow : Window
         if(temps.Count==0) temps=s.Sensors.Where(x=>x.Type=="Temperature" && x.Value.HasValue && (x.Name.StartsWith("CPU",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Ryzen",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Intel Core",StringComparison.OrdinalIgnoreCase))).ToList();
         temperatureValue!.Text=temps.Count>0 ? Temperature(temps.Max(x=>x.Value!.Value)) : "Unavailable";
         temperatureValue.FontSize=temps.Count>0 ? 28 : 20;
-        temperatureHint!.Text=temps.Count>0 ? "Hottest reported CPU sensor" : "Sensor not exposed or access restricted";
+        temperatureHint!.Text=temps.Count>0 ? "Hottest reported CPU sensor" : snapshot is not null ? "Not recorded in this snapshot" : MonitorService.AccessWarning is { } warning ? warning.Contains("driver") ? "PawnIO driver missing · see Collection notes" : "Administrator access required" : "No compatible CPU temperature reported";
         if(netValue is not null) netValue.Text=$"↓ {Inventory.Bytes((ulong)Math.Max(0,s.ReceiveBytesPerSecond))}/s   ↑ {Inventory.Bytes((ulong)Math.Max(0,s.SendBytesPerSecond))}/s";
     }
     private void RenderDetails(IEnumerable<Category> categories)
@@ -252,7 +254,7 @@ public partial class MainWindow : Window
     private void ShowDiagnostics(object sender,RoutedEventArgs e)
     {
         var notes=Current?.Warnings.ToList() ?? [];
-        if(monitor.SensorWarning is not null && snapshot is null)notes.Add(monitor.SensorWarning);
+        if(monitor.SensorWarning is not null && snapshot is null && !notes.Contains(monitor.SensorWarning))notes.Add(monitor.SensorWarning);
         MessageBox.Show(this,notes.Count>0 ? string.Join("\n\n",notes) : "No collection errors were reported.\n\nHardware and Windows permissions determine which sensors are available. Windows device status is not a full S.M.A.R.T. health assessment.\n\nHardware Lens is an independent app inspired by Speccy; it is not affiliated with Piriform or CCleaner.","Collection notes",MessageBoxButton.OK,MessageBoxImage.Information);
     }
 }
