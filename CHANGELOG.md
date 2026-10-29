@@ -1,5 +1,13 @@
 # Changes
 
+## 0.2.0
+
+- Add live GPU core temperature and GPU usage to the overview, with the selected adapter's name.
+- Keep GPU core metrics separate from memory-junction temperatures and memory/power utilization.
+- Add a CPU + memory benchmark page: single-thread and multi-thread SHA-256 plus verified 32 MiB memory copy throughput.
+- Show progress, support cancellation, retain the last 50 successful runs locally, compare matching runs, and export result JSON.
+- Keep hardware monitoring responsive during benchmarks and preserve the compact 900 × 680 window.
+
 ## 0.1.2
 
 - Request administrator access at launch, which is required for privileged CPU temperature readings.

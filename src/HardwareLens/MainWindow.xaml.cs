@@ -32,7 +32,7 @@ public partial class MainWindow : Window
     private Snapshot? live, snapshot;
     private string category = "Overview";
     private bool paused, busy, scanning, fahrenheit, closing;
-    private TextBlock? cpuValue, memoryValue, temperatureValue, memoryHint, temperatureHint, netValue;
+    private TextBlock? cpuValue, memoryValue, temperatureValue, memoryHint, temperatureHint, netValue, gpuTemperatureValue, gpuUsageValue, gpuHint;
     public Task? Initialization { get; private set; }
     public Snapshot? Current => snapshot ?? live;
     public bool IsSnapshot => snapshot is not null;
@@ -45,7 +45,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         SearchBox.Text = "";
         SearchBox.Tag = "Search hardware…";
-        string[] icons = ["▦","▤","▣","▥","▧","▱","◫","◉","♫","⌘","⌁","∿"];
+        string[] icons = ["▦","▤","▣","▥","▧","▱","◫","◉","♫","⌘","⌁","∿","◴"];
         for (int i=0;i<Inventory.Names.Length;i++)
         {
             string name = Inventory.Names[i];
@@ -57,7 +57,7 @@ public partial class MainWindow : Window
         }
         timer.Tick += async (_,_) => await Poll();
         Loaded += (_,_) => Initialization = InitializeAsync();
-        Closed += (_,_) => { closing = true; timer.Stop(); if (!busy && !scanning) monitor.Dispose(); };
+        Closed += (_,_) => { closing = true; benchmarkCancellation?.Cancel(); timer.Stop(); if (!busy && !scanning) monitor.Dispose(); };
         Render();
     }
     private async Task InitializeAsync()
@@ -105,10 +105,15 @@ public partial class MainWindow : Window
         foreach(var n in navigation) { n.Value.Background = Brush(n.Key == category ? "#3B252E" : "#1D2028"); n.Value.Foreground = Brush(n.Key == category ? "#FF7B89" : "#A3AABB"); }
         PageTitle.Text = category == "Overview" ? "System overview" : category;
         PageSubtitle.Text = snapshot is not null ? $"Saved snapshot · {snapshot.Machine} · {snapshot.CapturedAt:g}" : category == "Overview" ? "A closer look at what powers your PC." : category == "Sensors" ? "Live readings reported by your hardware. Unsupported sensors stay unavailable." : "Device specifications reported by Windows.";
+        if(category=="Benchmark") PageSubtitle.Text="Measure CPU and memory performance. Compare your runs on this PC.";
         if(chart.Parent is System.Windows.Controls.Panel chartParent) chartParent.Children.Remove(chart);
         Body.Children.Clear();
         if(Current is null) { Body.Children.Add(Panel(Text("Scanning your computer… Hardware details will appear here.",16))); return; }
-        if(category == "Overview" && string.IsNullOrWhiteSpace(SearchBox.Text)) RenderOverview();
+        SearchBox.IsEnabled=category!="Benchmark";
+        PageActions.Visibility=category=="Benchmark" ? Visibility.Collapsed : Visibility.Visible;
+        SearchRow.Visibility=category=="Benchmark" ? Visibility.Collapsed : Visibility.Visible;
+        if(category=="Benchmark") RenderBenchmark();
+        else if(category == "Overview" && string.IsNullOrWhiteSpace(SearchBox.Text)) RenderOverview();
         else if(category == "Sensors") RenderSensors();
         else RenderDetails(category == "Overview" ? Current.Categories : Current.Categories.Where(c => c.Name == category));
     }
@@ -128,6 +133,10 @@ public partial class MainWindow : Window
         var temp = Metric("CPU TEMPERATURE"); temperatureValue=temp.Value; temperatureHint=temp.Hint;
         metrics.Children.Add(cpu.Card); Grid.SetColumn(mem.Card,1);metrics.Children.Add(mem.Card);Grid.SetColumn(temp.Card,2);metrics.Children.Add(temp.Card);
         Body.Children.Add(metrics);
+        var gpuRow = new Grid();gpuRow.ColumnDefinitions.Add(new ColumnDefinition());gpuRow.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(2,GridUnitType.Star)});
+        var gpuTemp=Metric("GPU TEMPERATURE");gpuTemperatureValue=gpuTemp.Value;gpuTemp.Hint.Text="GPU core sensor";
+        var gpuLoad=Metric("GPU USAGE");gpuUsageValue=gpuLoad.Value;gpuHint=gpuLoad.Hint;
+        gpuRow.Children.Add(gpuTemp.Card);Grid.SetColumn(gpuLoad.Card,1);gpuRow.Children.Add(gpuLoad.Card);Body.Children.Add(gpuRow);
         var activityGrid = new Grid();activityGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5,GridUnitType.Star) });activityGrid.ColumnDefinitions.Add(new ColumnDefinition());
         var activity = new StackPanel(); var head = new DockPanel();head.Children.Add(Text("Activity",14)); var legend = Text("CPU / MEMORY",9,"#9DA5BA"); legend.HorizontalAlignment=HorizontalAlignment.Right;head.Children.Add(legend);activity.Children.Add(head);
         chart.Margin = new Thickness(0,14,0,8);activity.Children.Add(chart);
@@ -146,6 +155,8 @@ public partial class MainWindow : Window
             var button=new Button { Content="View  →",Padding=new Thickness(10,5,10,5),FontSize=11,Margin=new Thickness(12,0,0,0) };button.Click+=(_,_)=>SelectCategory(name);Grid.SetColumn(button,2);row.Children.Add(button);inventory.Children.Add(row);
         }
         Body.Children.Add(Panel(inventory));
+        var benchmarkButton=new Button {Content="Open CPU + memory benchmark  →",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,0,12)};
+        benchmarkButton.Click+=(_,_)=>SelectCategory("Benchmark");Body.Children.Add(benchmarkButton);
         Body.Children.Add(Text("Sensor access depends on your hardware and Windows permissions. CPU temperatures may require running as administrator. Windows device status is not a full S.M.A.R.T. health assessment.",11,"#9299AA"));
         UpdateMetrics();
     }
@@ -169,6 +180,12 @@ public partial class MainWindow : Window
         temperatureValue!.Text=temps.Count>0 ? Temperature(temps.Max(x=>x.Value!.Value)) : "Unavailable";
         temperatureValue.FontSize=temps.Count>0 ? 28 : 20;
         temperatureHint!.Text=temps.Count>0 ? "Hottest reported CPU sensor" : snapshot is not null ? "Not recorded in this snapshot" : MonitorService.AccessWarning is { } warning ? warning.Contains("driver") ? "PawnIO driver missing · see Collection notes" : "Administrator access required" : "No compatible CPU temperature reported";
+        var gpu=GpuMetrics.Select(Current);
+        gpuTemperatureValue!.Text=gpu?.Temperature is float gpuTemp ? Temperature(gpuTemp) : "Unavailable";
+        gpuTemperatureValue.FontSize=gpu?.Temperature is not null ? 28 : 20;
+        gpuUsageValue!.Text=gpu?.Usage is float load ? $"{load:0.#} %" : "Unavailable";
+        gpuUsageValue.FontSize=gpu?.Usage is not null ? 28 : 20;
+        gpuHint!.Text=gpu?.Name ?? "No compatible GPU core sensor reported";
         if(netValue is not null) netValue.Text=$"↓ {Inventory.Bytes((ulong)Math.Max(0,s.ReceiveBytesPerSecond))}/s   ↑ {Inventory.Bytes((ulong)Math.Max(0,s.SendBytesPerSecond))}/s";
     }
     private void RenderDetails(IEnumerable<Category> categories)

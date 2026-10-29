@@ -64,7 +64,7 @@ public partial class App : Application
             maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
             Check("Caption restore button",window.WindowState==WindowState.Normal && Math.Abs(window.Width-900)<2 && Math.Abs(window.Height-680)<2);
             foreach(var c in Inventory.Names) { window.SelectCategory(c);window.UpdateLayout(); }
-            Check("All twelve navigation views render",true);
+            Check("All thirteen navigation views render",true);
             var search=(TextBox)window.FindName("SearchBox");
             window.SelectCategory("Processor");search.Text="model";window.UpdateLayout();
             Check("Search finds known property",FindText(window,"Model"));
@@ -104,6 +104,38 @@ public partial class App : Application
                 Check("Overview displays the actual CPU temperature",FindText(window,$"{temperatures.Max(x=>x.Value!.Value):0.#} °C"));
             }
             SaveScreenshot(window,Path.Combine(folder,"live-overview.png"));
+            var actualGpu=GpuMetrics.Select(s);
+            if(actualGpu?.Temperature is float gpuTemperature && actualGpu.Usage is float gpuUsage)
+                Check("Overview shows actual GPU core temperature and usage",FindText(window,$"{gpuTemperature:0.#} °C") && FindText(window,$"{gpuUsage:0.#} %"));
+            // Regression: GPU memory/power readings must not masquerade as core temperature/utilization.
+            var syntheticGpu=new Snapshot {Sample=new LiveSample(DateTimeOffset.Now,0,0,0,0,0,0,
+                [new("Test GPU","GPU Memory Junction","Temperature",88,"°C","GpuNvidia"),new("Test GPU","GPU Power","Load",99,"%","GpuNvidia"),new("Test GPU","GPU Core","Temperature",42,"°C","GpuNvidia"),new("Test GPU","GPU Core","Load",17,"%","GpuNvidia")])};
+            Check("GPU metrics select core sensors rather than memory or power",GpuMetrics.Select(syntheticGpu) is {Temperature:42,Usage:17});
+            syntheticGpu.Sample=syntheticGpu.Sample with {Sensors=syntheticGpu.Sample.Sensors.Where(x=>x.Name!="GPU Core").ToList()};
+            Check("Missing GPU core sensors stay unavailable",GpuMetrics.Select(syntheticGpu) is {Temperature:null,Usage:null});
+            var historyPath=Path.Combine(folder,"benchmark-history.json");
+            // Each verification run owns a fresh history file so reruns remain deterministic.
+            historyPath=Path.Combine(folder,"benchmark-history-"+Guid.NewGuid().ToString("N")+".json");
+            window.SelectCategory("Benchmark");
+            var cancelledRun=window.RunBenchmarkAsync(2,historyPath);await Task.Delay(200);window.CancelBenchmark();await cancelledRun;
+            Check("Benchmark cancellation saves no partial result",!window.BenchmarkRunning && BenchmarkStore.Load(historyPath).Count==0);
+            await window.RunBenchmarkAsync(requireCpuTemperature?5:0.2,historyPath);window.UpdateLayout();
+            var benchmark=window.LatestBenchmark;
+            Check("Benchmark completes all three real workloads",benchmark is not null && new[]{benchmark.SingleThread,benchmark.MultiThread,benchmark.MemoryCopy}.All(x=>x.BytesProcessed>0 && x.MegabytesPerSecond>0 && x.Seconds>0));
+            Check("Benchmark uses one CPU worker and all logical processors",benchmark!.SingleThread.Workers==1 && benchmark.MultiThread.Workers==Environment.ProcessorCount);
+            Check("Benchmark rates match bytes divided by measured elapsed time",new[]{benchmark.SingleThread,benchmark.MultiThread,benchmark.MemoryCopy}.All(x=>Math.Abs(x.MegabytesPerSecond-x.BytesProcessed/1_000_000d/x.Seconds)<0.001));
+            var savedBenchmarks=BenchmarkStore.Load(historyPath);
+            Check("Benchmark result persists in local history",savedBenchmarks.Count==1 && savedBenchmarks[0]==benchmark);
+            SaveScreenshot(window,Path.Combine(folder,"benchmark.png"));
+            await window.RunBenchmarkAsync(0.2,historyPath);window.UpdateLayout();
+            Check("Subsequent benchmark runs preserve prior history",BenchmarkStore.Load(historyPath).Count==2);
+            var latest=window.LatestBenchmark!;
+            string delta=$"{(latest.SingleThread.MegabytesPerSecond/benchmark.SingleThread.MegabytesPerSecond-1)*100:+0.0;-0.0;0.0}% vs prior run";
+            Check("Benchmark displays comparison with prior matching run",FindText(window,delta));
+            var badHistory=Path.Combine(folder,"invalid-benchmark-history.json");File.WriteAllText(badHistory,"[{}]");
+            bool badHistoryRejected=false;try{BenchmarkStore.Load(badHistory);}catch(InvalidDataException){badHistoryRejected=true;}
+            Check("Malformed benchmark history is rejected",badHistoryRejected);
+            window.SelectCategory("Overview");
             window.Width=800;window.Height=600;window.UpdateLayout();
             var root=(FrameworkElement)window.Content;
             bool Fits(string name)

@@ -8,7 +8,7 @@ namespace HardwareLens;
 public sealed record Detail(string Name, string Value);
 public sealed record Device(string Name, List<Detail> Details);
 public sealed record Category(string Name, List<Device> Devices);
-public sealed record SensorReading(string Hardware, string Name, string Type, float? Value, string Unit);
+public sealed record SensorReading(string Hardware, string Name, string Type, float? Value, string Unit, string? HardwareType = null);
 public sealed record LiveSample(DateTimeOffset Time, double? CpuPercent, double MemoryPercent, ulong MemoryUsed,
     ulong MemoryTotal, double ReceiveBytesPerSecond, double SendBytesPerSecond, List<SensorReading> Sensors);
 public sealed class Snapshot

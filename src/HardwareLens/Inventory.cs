@@ -6,7 +6,7 @@ namespace HardwareLens;
 
 public static class Inventory
 {
-    public static readonly string[] Names = ["Overview", "Operating system", "Processor", "Memory", "Motherboard", "Graphics", "Storage", "Optical drives", "Audio", "Peripherals", "Network", "Sensors"];
+    public static readonly string[] Names = ["Overview", "Operating system", "Processor", "Memory", "Motherboard", "Graphics", "Storage", "Optical drives", "Audio", "Peripherals", "Network", "Sensors", "Benchmark"];
     public static Snapshot Capture()
     {
         var s = new Snapshot();

@@ -15,12 +15,22 @@ Version 0.1.2 was verified on a Ryzen 7 8700F with PawnIO 2.2.0 and an elevated 
 ## Features
 
 - Overview with live CPU utilization, memory use, CPU temperature when available, network throughput and a 60-sample activity chart.
+- GPU core temperature and usage in the overview, sourced from the same graphics adapter. Core readings are preferred over memory-junction temperature and memory/power percentages. On systems with multiple GPUs, a discrete NVIDIA/AMD adapter is preferred and its name is displayed.
 - Operating system, CPU, RAM modules/slots, motherboard/BIOS, graphics, physical disks and volumes, optical drives, audio, peripherals and network adapters.
 - Sensor page powered by LibreHardwareMonitor: exposed temperatures, clocks, fans, voltages, power, loads and storage readings.
 - Search within each category; search all inventory from Overview. Copy complete device details.
 - Pause/resume live readings, rescan inventory, and Celsius/Fahrenheit display.
 - Export JSON snapshots, text reports and XML reports. Reopen Hardware Lens JSON snapshots in an explicitly frozen view and return to live data.
 - Local data collection only: no accounts, telemetry, analytics, remote reporting or app network requests. Network readings are local interface counters.
+- CPU + memory benchmark with progress, cancellation, local history, comparisons against prior matching runs and JSON result export.
+
+## Benchmark
+
+Open **Benchmark** in the sidebar and choose **Start benchmark**. A normal run takes about 15 seconds plus initialization. It measures single-thread SHA-256 throughput, SHA-256 throughput across all logical processors, and managed memory-copy throughput with a 32 MiB source buffer and a separate 32 MiB destination buffer. Rates use decimal MB/s and GB/s. SHA-256 uses .NET's platform implementation, including hardware acceleration where supported. Initialization and hash warmup are excluded; elapsed time and bytes processed are recorded. Memory copies are verified for correctness after timing.
+
+These are Hardware Lens version-1 workload measurements; they are not Geekbench/Cinebench scores or raw DRAM bandwidth. Memory-copy throughput includes CPU and cache effects. Close other busy applications and compare similar conditions. The app displays percentage changes only against an earlier run with matching workload version, CPU, usable memory, runtime and worker count. Cancel stops the work without saving a partial result. Live sensor monitoring continues while benchmarking.
+
+The last 50 successful runs are stored in `%LOCALAPPDATA%\HardwareLens\benchmarks.json`. Select a run to view it or export its JSON. Existing malformed history is preserved rather than overwritten. Benchmarking is available in live mode; saved hardware snapshots cannot be benchmarked.
 
 Reports **include serial numbers, MAC addresses and IP addresses**. Review them before sharing. Hardware Lens JSON snapshots are its own format; proprietary `.speccy` files are not supported.
 
@@ -41,7 +51,7 @@ dotnet run --project src/HardwareLens/HardwareLens.csproj -c Release -- --self-t
 dotnet publish src/HardwareLens/HardwareLens.csproj -c Release -r win-x64 --self-contained true -o artifacts/portable
 ```
 
-The self-test runs real hardware collection, validates memory/CPU readings, renders all twelve views, exercises search, pause, units, snapshot freezing and return to live, and verifies report roundtrips and malformed-file rejection. It also operates the custom minimize, maximize, restore and close buttons and checks control bounds at the minimum window size. Add `--require-cpu-temperature` to require a real CPU temperature and verify its exact display on hardware with PawnIO installed. The warmup waits for a completed CPU sample because privileged sensor initialization may take longer than the two-second polling interval. It writes JSON results, reports and UI PNGs to the specified folder. These include local hardware information; do not commit them.
+Run verification from an administrator PowerShell. The self-test runs real hardware collection, validates memory/CPU readings, renders all thirteen views, exercises search, pause, units, snapshot freezing and return to live, and verifies report roundtrips and malformed-file rejection. It operates the custom window controls, checks minimum-size layout, verifies GPU sensor selection, and exercises real benchmark workloads, cancellation, history and comparisons. Hosted CI uses short benchmark stages. Add `--require-cpu-temperature` to require a real CPU temperature and use full five-second benchmark stages on compatible hardware. Test histories stay in the specified output folder, separate from your normal run history. The test writes JSON results, reports and UI PNGs; these include local hardware information and should not be committed.
 
 ## Dependencies and license
 

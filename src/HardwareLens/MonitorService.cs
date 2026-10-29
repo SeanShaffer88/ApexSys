@@ -75,7 +75,7 @@ public sealed class MonitorService : IDisposable
             // Do not present these invalid temperatures as usable readings.
             if(s.SensorType == SensorType.Temperature && (value <= 0 || value > 150)) continue;
             string unit = s.SensorType switch { SensorType.Temperature => "°C", SensorType.Load or SensorType.Control or SensorType.Level => "%", SensorType.Clock => "MHz", SensorType.Fan => "RPM", SensorType.Voltage => "V", SensorType.Power => "W", SensorType.Data => "GB", SensorType.SmallData => "MB", SensorType.Throughput => "B/s", _ => s.SensorType.ToString() };
-            readings.Add(new(hardware.Name, s.Name, s.SensorType.ToString(), value, unit));
+            readings.Add(new(hardware.Name, s.Name, s.SensorType.ToString(), value, unit, hardware.HardwareType.ToString()));
         }
         foreach (var child in hardware.SubHardware) Visit(child, readings);
     }
