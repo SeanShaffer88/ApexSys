@@ -59,9 +59,22 @@ ET.SubElement(package,'{'+ui+'}WixUI',{'Id':'WixUI_InstallDir','InstallDirectory
 licenseText=(root/'LICENSE').read_text(encoding='utf-8').replace('\\',r'\\').replace('{',r'\{').replace('}',r'\}').replace('\n',r'\par '+ '\n')
 licenseFile=scratch/'License.rtf';licenseFile.write_text(r'{\rtf1\ansi\deff0{\fonttbl{\f0 Segoe UI;}}\fs20 '+licenseText+'}',encoding='ascii')
 add(package,'WixVariable',Id='WixUILicenseRtf',Value=str(licenseFile))
+# Resolve the existing extension deterministically in isolated worktrees as well.
+# WIX_UI_EXTENSION may name an already installed extension; never download implicitly.
+import os
+explicit=os.environ.get('WIX_UI_EXTENSION')
+candidates=[Path(explicit)] if explicit else []
+candidates.extend([root/'.wix/extensions/WixToolset.UI.wixext/4.0.6/wixext4/WixToolset.UI.wixext.dll',Path.home()/'.wix/extensions/WixToolset.UI.wixext/4.0.6/wixext4/WixToolset.UI.wixext.dll'])
+common=subprocess.run(['git','rev-parse','--git-common-dir'],cwd=root,capture_output=True,text=True)
+if common.returncode==0:
+    shared=Path(common.stdout.strip())
+    if not shared.is_absolute():shared=root/shared
+    candidates.append(shared.resolve().parent/'.wix/extensions/WixToolset.UI.wixext/4.0.6/wixext4/WixToolset.UI.wixext.dll')
+extension=next((p.resolve() for p in candidates if p.is_file()),None)
+if extension is None:raise RuntimeError('Existing WiX UI 4.0.6 extension not found. Set WIX_UI_EXTENSION to its DLL path; no package was installed.')
 source=scratch/'HardwareLens.wxs';ET.indent(document,space='  ');ET.ElementTree(document).write(source,encoding='utf-8',xml_declaration=True)
 target=output/f'ApexSys-{version}-setup-win-x64.msi'
-subprocess.run([str(wix),'build',str(source),'-arch','x64','-ext','WixToolset.UI.wixext','-o',str(target),'-intermediateFolder',str(scratch/'obj')],cwd=root,check=True)
+subprocess.run([str(wix),'build',str(source),'-arch','x64','-ext',str(extension),'-o',str(target),'-intermediateFolder',str(scratch/'obj')],cwd=root,check=True)
 symbols=target.with_suffix('.wixpdb')
 if symbols.exists():symbols.replace(scratch/symbols.name)
 print(f'Built {target.name}: {target.stat().st_size:,} bytes, {len(files)} payload files')

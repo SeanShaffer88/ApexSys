@@ -46,7 +46,7 @@ public partial class MainWindow : Window
         InitializeSimulation();
         InitializeFixedShell();
         try{settings=UserSettings.Load();}catch(Exception ex){StatusLabel.Text="Settings: "+ex.Message;}
-        fahrenheit=settings.Fahrenheit;UnitButton.Content=fahrenheit ? "°F" : "°C";
+        fahrenheit=settings.Fahrenheit;SynchronizeTemperatureSwitch();
         SearchBox.Text = "";
         SearchBox.Tag = "Search hardware…";
         string[] icons = ["▦","▤","▣","▥","▧","▱","◫","◉","♫","⌘","⌁","∿","◴"];
@@ -199,7 +199,15 @@ public partial class MainWindow : Window
         foreach(var row in readings)sensorValueLabels[SensorKey(row.sensor,row.index)].Text=SensorText(row.sensor);
     }
     private void SearchChanged(object sender,TextChangedEventArgs e) {ResetSharedPaging();sensorPage=0;Render();}
-    private void ToggleUnits(object sender,RoutedEventArgs e) { fahrenheit=!fahrenheit;settings.Fahrenheit=fahrenheit;try{settings.Save();}catch(Exception ex){StatusLabel.Text=ex.Message;}UnitButton.Content=fahrenheit ? "°F" : "°C";Render(); }
+    private void SynchronizeTemperatureSwitch()
+    {
+        UnitButton.IsChecked=fahrenheit;
+        UnitButton.ToolTip=fahrenheit ? "Current Units: Fahrenheit (°F). Turn Off To Use Celsius (°C)." : "Current Units: Celsius (°C). Turn On To Use Fahrenheit (°F).";
+    }
+    public string FormatTemperature(float value)=>Temperature(value);
+    private double DisplayTemperatureValue(double celsius)=>fahrenheit ? celsius*1.8+32 : celsius;
+    private string TemperatureUnit=>fahrenheit ? "°F" : "°C";
+    private void ToggleUnits(object sender,RoutedEventArgs e) { fahrenheit=!fahrenheit;settings.Fahrenheit=fahrenheit;try{settings.Save();}catch(Exception ex){StatusLabel.Text=ex.Message;}SynchronizeTemperatureSwitch();Render(); }
     private void TogglePause(object sender,RoutedEventArgs e)
     {
         paused=!paused;AddDashboardEvent(paused ? "Monitoring Paused" : "Monitoring Resumed","Manual",paused ? "Paused" : "Active");PauseButton.Content=paused ? "Resume" : "Pause";LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";

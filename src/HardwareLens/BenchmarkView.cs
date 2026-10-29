@@ -71,10 +71,10 @@ public partial class MainWindow
             summary.Children.Add(export);Body.Children.Add(Panel(summary));
             if(result.ThermalTrace.Count>0)
             {
-                var trace=new StackPanel();trace.Children.Add(Text("Benchmark Thermal Trace",15));trace.Children.Add(Text("CPU: Solid Crimson · GPU: Dashed Gray · Temperature (°C)",11,"#A4ADBF"));var historyChart=new HistoryChart();
-                foreach(var p in result.ThermalTrace)historyChart.Add(p.Time,p.CpuTemperature,p.GpuTemperature);trace.Children.Add(historyChart);
+                var trace=new StackPanel();trace.Children.Add(Text("Benchmark Thermal Trace",15));trace.Children.Add(Text("CPU: Solid Crimson · GPU: Dashed Gray · Temperature ("+(fahrenheit ? "°F" : "°C")+")",11,"#A4ADBF"));var historyChart=new HistoryChart {Unit=fahrenheit ? "°F" : "°C"};
+                foreach(var p in result.ThermalTrace)historyChart.Add(p.Time,ConvertTemperature(p.CpuTemperature),ConvertTemperature(p.GpuTemperature));trace.Children.Add(historyChart);
                 var cpuPeak=result.ThermalTrace.Where(p=>p.CpuTemperature.HasValue).Select(p=>p.CpuTemperature!.Value).DefaultIfEmpty().Max();var clocks=result.ThermalTrace.Where(p=>p.CpuClockMHz.HasValue).Select(p=>p.CpuClockMHz!.Value).ToList();
-                trace.Children.Add(Text($"CPU Peak: {(cpuPeak>0 ? cpuPeak.ToString("0.#")+" °C" : "Unavailable")} · Average CPU Clock: {(clocks.Count>0 ? clocks.Average().ToString("N0")+" MHz" : "Unavailable")}",11,"#A4ADBF"));Body.Children.Add(Panel(trace));
+                trace.Children.Add(Text($"CPU Peak: {(cpuPeak>0 ? Temperature(cpuPeak) : "Unavailable")} · Average CPU Clock: {(clocks.Count>0 ? clocks.Average().ToString("N0")+" MHz" : "Unavailable")}",11,"#A4ADBF"));Body.Children.Add(Panel(trace));
             }
         }
         var historyPanel=new StackPanel();historyPanel.Children.Add(Text($"Run History · {history.Count} saved",14));

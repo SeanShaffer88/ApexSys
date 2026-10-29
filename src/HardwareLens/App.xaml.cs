@@ -82,8 +82,8 @@ public partial class App : Application
             var frozen=s.Sample?.Time;await Task.Delay(2100);await window.Poll();
             Check("Pause freezes sample",s.Sample?.Time==frozen);
             pause.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            var unit=(Button)window.FindName("UnitButton");unit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Check("Fahrenheit unit toggle",unit.Content?.ToString()=="°F");unit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var unit=(System.Windows.Controls.Primitives.ToggleButton)window.FindName("UnitButton");unit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check("Fahrenheit unit toggle",unit.IsChecked==true && unit.Content?.ToString()=="Fahrenheit (°F)");unit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             string json=Path.Combine(folder,"roundtrip.json"),txt=Path.Combine(folder,"report.txt"),xml=Path.Combine(folder,"report.xml");
             Reports.Save(s,json);Reports.Save(s,txt);Reports.Save(s,xml);
             var loaded=Reports.Load(json);

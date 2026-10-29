@@ -33,7 +33,7 @@ public partial class MainWindow
     }
     public void Configure(UserSettings updated,bool persist=true)
     {
-        updated.Validate();if(persist)updated.Save();settings=updated;focusedMetric=null;UpdatePollingInterval();Render();
+        updated.Validate();if(persist)updated.Save();settings=updated;fahrenheit=updated.Fahrenheit;SynchronizeTemperatureSwitch();focusedMetric=null;UpdatePollingInterval();Render();
     }
     private static ComboBox Picker(IEnumerable<object> values,object? selected=null)
     {
