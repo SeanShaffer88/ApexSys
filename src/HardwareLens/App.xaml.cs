@@ -78,7 +78,6 @@ public partial class App : Application
             var pause=(Button)window.FindName("PauseButton");pause.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var frozen=s.Sample?.Time;await Task.Delay(2100);await window.Poll();
             Check("Pause freezes sample",s.Sample?.Time==frozen);
-            Check("Metric badge reflects paused readings",FindText(window,"Paused"));
             pause.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var unit=(Button)window.FindName("UnitButton");unit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Check("Fahrenheit unit toggle",unit.Content?.ToString()=="°F");unit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -94,7 +93,6 @@ public partial class App : Application
             Check("Malformed snapshot rejected",rejected);
             window.LoadSnapshot(json);await window.Poll();window.UpdateLayout();
             Check("Opening snapshot freezes saved view",window.IsSnapshot && window.Current?.CapturedAt==loaded.CapturedAt);
-            Check("Metric badge identifies saved readings",FindText(window,"Saved"));
             window.SelectCategory("Overview");window.UpdateLayout();await Task.Delay(200);
             SaveScreenshot(window,Path.Combine(folder,"overview.png"));
             window.SelectCategory("Sensors");window.UpdateLayout();await Task.Delay(200);
@@ -111,6 +109,12 @@ public partial class App : Application
             }
             SaveScreenshot(window,Path.Combine(folder,"live-overview.png"));
             Check("Overview fits default window without scrolling",window.OverviewFitsViewport);
+            Check("Overview panels have consistent eight-pixel gaps",window.OverviewSpacingIsConsistent);
+            Check("Unnecessary GPU Live badge is absent",!FindText(window,"Live"));
+            var legendLines=Descendants<System.Windows.Shapes.Line>(window).ToList();
+            Check("Chart legend identifies CPU and memory with matching solid and dashed styles",FindText(window,"CPU") && FindText(window,"Memory") &&
+                legendLines.Any(l=>l.Stroke is SolidColorBrush c && c.Color==UiPalette.CpuSeries && (l.StrokeDashArray is null || l.StrokeDashArray.Count==0)) &&
+                legendLines.Any(l=>l.Stroke is SolidColorBrush c && c.Color==UiPalette.MemorySeries && l.StrokeDashArray.Count>0));
             Check("Search remains compact after inset styling",((TextBox)window.FindName("SearchBox")).ActualHeight<=36);
             Check("Overview section headers use Proper Case",FindText(window,"System Overview") && FindText(window,"Hardware Summary") && FindText(window,"Memory"));
             var tiles=Descendants<System.Windows.Controls.Primitives.ToggleButton>(window).Where(t=>System.Windows.Automation.AutomationProperties.GetName(t).EndsWith(" Metrics")).ToList();
@@ -161,6 +165,7 @@ public partial class App : Application
             }
             Check("Controls fit the minimum window size",new[]{"MinimizeButton","MaximizeButton","CloseButton","ExportButton","SearchBox","RefreshButton","ContentScroll"}.All(Fits));
             Check("Overview and complete hardware summary fit minimum window without scrolling",window.OverviewFitsViewport);
+            Check("Panel spacing stays consistent at minimum size",window.OverviewSpacingIsConsistent);
             SaveScreenshot(window,Path.Combine(folder,"minimum-size.png"));
             ((Button)window.FindName("CloseButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
             Check("Caption close button",!window.IsVisible);

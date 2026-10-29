@@ -1,5 +1,13 @@
 # Changes
 
+## 0.2.3
+
+- Normalize overview panel gaps to eight pixels and align the search-to-content spacing.
+- Remove the redundant GPU status badge; monitoring status remains in the main toolbar.
+- Add a visible CPU/Memory legend with a solid crimson CPU swatch and a dashed gray memory swatch; chart lines use the same colors and dash styles.
+- Darken red buttons, branding, selection highlights, focus rings and the CPU series to a deeper crimson palette.
+- Preserve Proper Case labels and the no-scroll overview at 800 × 600.
+
 ## 0.2.2
 
 - Apply the selected Subtle Layers design: gently differentiated panel tones, soft downward shadows, inset search, raised tooltips, and restrained focus lighting.

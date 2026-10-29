@@ -6,18 +6,24 @@ namespace HardwareLens;
 public partial class MainWindow
 {
     private Border? overviewSummary;
+    private Grid? overviewMetrics;
+    private Border? overviewActivity;
     public bool OverviewFitsViewport => overviewSummary is not null && ContentScroll.ScrollableHeight < 1 &&
         overviewSummary.TranslatePoint(new Point(0,overviewSummary.ActualHeight),ContentScroll).Y <= ContentScroll.ActualHeight+1;
+    public bool OverviewSpacingIsConsistent => overviewMetrics is not null && overviewSummary is not null && overviewActivity is not null &&
+        Math.Abs(overviewSummary.TranslatePoint(new Point(),Body).Y-overviewMetrics.TranslatePoint(new Point(0,overviewMetrics.ActualHeight),Body).Y-8)<0.5 &&
+        Math.Abs(overviewActivity.TranslatePoint(new Point(),Body).Y-overviewSummary.TranslatePoint(new Point(0,overviewSummary.ActualHeight),Body).Y-8)<0.5;
 
     private void SizeOverviewChart()
     {
         if(category=="Overview" && string.IsNullOrWhiteSpace(SearchBox.Text))
-            chart.Height=Math.Clamp(ContentScroll.ActualHeight-318,46,120);
+            chart.Height=Math.Clamp(ContentScroll.ActualHeight-322,46,120);
     }
     private void RenderOverview()
     {
         overviewTiles.Clear();
-        var metrics=new Grid {Margin=new Thickness(0,6,0,2)};
+        var metrics=new Grid {Margin=new Thickness(0,0,0,8)};
+        overviewMetrics=metrics;
         for(int i=0;i<3;i++)metrics.ColumnDefinitions.Add(new ColumnDefinition());
         (Border Card,TextBlock Value,StackPanel Footer) Metric(string label,int column)
         {
@@ -31,11 +37,6 @@ public partial class MainWindow
         temperatureValue=Text("—",12);temperatureHint=Text("Waiting for a reading",11);temperatureValue.ToolTip=temperatureHint;cpu.Footer.Children.Add(temperatureValue);cpu.Card.ToolTip=First("Processor");
         var gpu=Metric("GPU",1);gpuUsageValue=gpu.Value;gpu.Footer.Children.Add(Text("Temp  ",10,"#969DAE"));gpuTemperatureValue=Text("—",12);gpu.Footer.Children.Add(gpuTemperatureValue);
         gpuHint=Text("Waiting for a reading",11);gpu.Card.ToolTip=gpuHint;
-        var gpuContent=gpu.Card.Child;gpu.Card.Child=null;
-        var gpuLayer=new Grid();gpuLayer.Children.Add(gpuContent);
-        gpuStatusBadge=Text("Live",11,"#FFABB6");
-        var badge=new Border {Child=gpuStatusBadge,Background=Brush("#2D3543"),BorderBrush=Brush("#596377"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(4,0,4,0),HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,-14,0,0),Effect=SurfaceShadow()};
-        gpuLayer.Children.Add(badge);gpu.Card.Child=gpuLayer;RefreshGpuBadge();
         var memory=Metric("Memory",2);memoryValue=memory.Value;memoryHint=Text("Waiting for a reading",10,"#969DAE");memory.Footer.Children.Add(memoryHint);
         Body.Children.Add(metrics);
 
@@ -55,9 +56,20 @@ public partial class MainWindow
 
         var activity=new StackPanel();var activityHeader=new DockPanel();
         netValue=Text("—",10,"#969DAE");DockPanel.SetDock(netValue,Dock.Right);netValue.HorizontalAlignment=HorizontalAlignment.Right;activityHeader.Children.Add(netValue);
-        activityHeader.Children.Add(Text("Activity · CPU / Memory",11));activity.Children.Add(activityHeader);
+        var legend=new StackPanel {Orientation=Orientation.Horizontal};legend.Children.Add(Text("Activity",12));
+        void Series(string name,System.Windows.Media.Brush color,bool dashed)
+        {
+            var item=new StackPanel {Orientation=Orientation.Horizontal,Margin=new Thickness(14,0,0,0)};
+            var swatch=new System.Windows.Shapes.Line {X1=0,X2=16,Y1=3,Y2=3,Width=16,Height=6,Stroke=color,StrokeThickness=2,VerticalAlignment=VerticalAlignment.Center};
+            if(dashed)swatch.StrokeDashArray=new System.Windows.Media.DoubleCollection {4,3};
+            item.Children.Add(swatch);var label=Text(name,11,"#A4ADBF");label.Margin=new Thickness(5,0,0,0);item.Children.Add(label);legend.Children.Add(item);
+        }
+        Series("CPU",UiPalette.CpuBrush,false);Series("Memory",UiPalette.MemoryBrush,true);
+        activityHeader.Children.Add(legend);activity.Children.Add(activityHeader);
+        System.Windows.Automation.AutomationProperties.SetName(chart,"CPU Utilization: Solid Crimson Line; Memory Utilization: Dashed Gray Line");
         chart.Margin=new Thickness(0,6,0,0);SizeOverviewChart();activity.Children.Add(chart);
         var activityPanel=Panel(activity,new Thickness(0));activityPanel.Padding=new Thickness(10,8,10,8);Body.Children.Add(activityPanel);
+        overviewActivity=activityPanel;
         activityPanel.Background=Brush("#252C38");
         ApplyMetricFocus();
         UpdateMetrics();

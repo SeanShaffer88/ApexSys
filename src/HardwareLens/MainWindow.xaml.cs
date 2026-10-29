@@ -103,7 +103,7 @@ public partial class MainWindow : Window
     private void Render()
     {
         if(Body is null) return;
-        foreach(var n in navigation) { n.Value.Background = Brush(n.Key == category ? "#3B252E" : "#1D2028"); n.Value.Foreground = Brush(n.Key == category ? "#FF7B89" : "#A3AABB"); }
+        foreach(var n in navigation) { n.Value.Background = Brush(n.Key == category ? "#3B252E" : "#1D2028"); n.Value.Foreground = Brush(n.Key == category ? "#D48690" : "#A3AABB"); }
         PageTitle.Text = category == "Overview" ? "System Overview" : UiLabels.Header(category);
         PageSubtitle.Text = snapshot is not null ? $"Saved snapshot · {snapshot.Machine} · {snapshot.CapturedAt:g}" : category == "Overview" ? "A closer look at what powers your PC." : category == "Sensors" ? "Live readings reported by your hardware. Unsupported sensors stay unavailable." : "Device specifications reported by Windows.";
         if(category=="Benchmark") PageSubtitle.Text="Measure CPU and memory performance. Compare your runs on this PC.";
@@ -113,10 +113,10 @@ public partial class MainWindow : Window
         bool compactOverview=category=="Overview" && string.IsNullOrWhiteSpace(SearchBox.Text);
         PageSubtitle.Visibility=compactOverview ? Visibility.Collapsed : Visibility.Visible;
         PageTitle.FontSize=compactOverview ? 22 : 24;
-        PageHeader.Margin=compactOverview ? new Thickness(0,3,0,9) : new Thickness(0,7,0,14);
+        PageHeader.Margin=compactOverview ? new Thickness(0,3,0,6) : new Thickness(0,7,0,14);
         SearchRow.Margin=compactOverview ? new Thickness(0,8,0,0) : new Thickness(0);
         ToolbarRow.Height=new GridLength(compactOverview ? 40 : 46);
-        ContentScroll.Padding=compactOverview ? new Thickness(0) : new Thickness(0,0,10,0);
+        ContentScroll.Padding=compactOverview ? new Thickness(0,2,0,0) : new Thickness(0,0,10,0);
         SearchBox.IsEnabled=category!="Benchmark";
         PageActions.Visibility=category=="Benchmark" ? Visibility.Collapsed : Visibility.Visible;
         SearchRow.Visibility=category=="Benchmark" ? Visibility.Collapsed : Visibility.Visible;
@@ -146,7 +146,6 @@ public partial class MainWindow : Window
         temperatureValue.FontSize=temps.Count>0 ? 12 : 11;
         temperatureHint!.Text=temps.Count>0 ? "Hottest reported CPU sensor" : snapshot is not null ? "Not recorded in this snapshot" : MonitorService.AccessWarning is { } warning ? warning.Contains("driver") ? "PawnIO driver missing · see Collection Notes" : "Administrator access required" : "No compatible CPU temperature reported";
         var gpu=GpuMetrics.Select(Current);
-        RefreshGpuBadge();
         gpuTemperatureValue!.Text=gpu?.Temperature is float gpuTemp ? Temperature(gpuTemp) : "Unavailable";
         gpuTemperatureValue.FontSize=gpu?.Temperature is not null ? 12 : 11;
         gpuUsageValue!.Text=gpu?.Usage is float load ? $"{load:0.#} %" : "Unavailable";
@@ -198,7 +197,7 @@ public partial class MainWindow : Window
     private void ToggleUnits(object sender,RoutedEventArgs e) { fahrenheit=!fahrenheit;UnitButton.Content=fahrenheit ? "°F" : "°C";Render(); }
     private void TogglePause(object sender,RoutedEventArgs e)
     {
-        paused=!paused;PauseButton.Content=paused ? "Resume" : "Pause";LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";RefreshGpuBadge();
+        paused=!paused;PauseButton.Content=paused ? "Resume" : "Pause";LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";
     }
     private async void Rescan(object sender,RoutedEventArgs e)
     {

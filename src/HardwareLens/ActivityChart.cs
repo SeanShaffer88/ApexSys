@@ -16,10 +16,10 @@ public sealed class ActivityChart : FrameworkElement
         var grid = new Pen(new SolidColorBrush(Color.FromRgb(49,53,65)), 1);
         for(int i=0;i<4;i++) dc.DrawLine(grid,new Point(0,i*h/3),new Point(w,i*h/3));
         if (Samples.Count < 2) return;
-        Area(dc,Samples.Select(s=>(double?)s.Memory).ToList(),w,h,Color.FromArgb(12,181,191,212));
-        Area(dc,Samples.Select(s=>s.Cpu).ToList(),w,h,Color.FromArgb(20,240,82,97));
-        Draw(dc, Samples.Select(s => s.Cpu).ToList(), w,h, Color.FromRgb(240,82,97));
-        Draw(dc, Samples.Select(s => (double?)s.Memory).ToList(), w,h,Color.FromRgb(151,160,189));
+        Area(dc,Samples.Select(s=>(double?)s.Memory).ToList(),w,h,Color.FromArgb(12,UiPalette.MemorySeries.R,UiPalette.MemorySeries.G,UiPalette.MemorySeries.B));
+        Area(dc,Samples.Select(s=>s.Cpu).ToList(),w,h,Color.FromArgb(20,UiPalette.CpuSeries.R,UiPalette.CpuSeries.G,UiPalette.CpuSeries.B));
+        Draw(dc, Samples.Select(s => s.Cpu).ToList(), w,h,UiPalette.CpuSeries);
+        Draw(dc, Samples.Select(s => (double?)s.Memory).ToList(), w,h,UiPalette.MemorySeries,true);
     }
     private static void Area(DrawingContext dc,List<double?> values,double w,double h,Color color)
     {
@@ -39,9 +39,10 @@ public sealed class ActivityChart : FrameworkElement
             shape.Freeze();dc.DrawGeometry(fill,null,shape);
         }
     }
-    private static void Draw(DrawingContext dc, List<double?> values, double w, double h, Color color)
+    private static void Draw(DrawingContext dc, List<double?> values, double w, double h, Color color,bool dashed=false)
     {
         var pen = new Pen(new SolidColorBrush(color),2);
+        if(dashed)pen.DashStyle=new DashStyle(new double[]{4,3},0);
         for(int i=1;i<values.Count;i++)
         {
             if (values[i-1] is not double a || values[i] is not double b || !double.IsFinite(a) || !double.IsFinite(b)) continue;

@@ -25,15 +25,15 @@ public partial class MainWindow
         var description=Text("Three measured tests: single-thread SHA-256, all-thread SHA-256, and a 32 MiB memory copy. Higher throughput is better. Close other busy apps for more consistent comparisons.",12,"#A0A8BA");description.Margin=new Thickness(0,12,0,12);intro.Children.Add(description);
         intro.Children.Add(Text("Uses all logical processors during the multi-thread test. Memory-copy results include CPU and cache effects; they are not a measurement of raw DRAM bandwidth.",11,"#969DAE"));
         var actions=new StackPanel {Orientation=Orientation.Horizontal,Margin=new Thickness(0,18,0,12)};
-        benchmarkStartButton=new Button {Content="Start Benchmark",Background=Brush("#D94859"),IsEnabled=!benchmarkRunning && snapshot is null && live is not null,Name="BenchmarkStartButton"};
+        benchmarkStartButton=new Button {Content="Start Benchmark",Background=Brush("#A43242"),IsEnabled=!benchmarkRunning && snapshot is null && live is not null,Name="BenchmarkStartButton"};
         benchmarkStartButton.Click+=async (_,_)=>await RunBenchmarkAsync();actions.Children.Add(benchmarkStartButton);
         benchmarkCancelButton=new Button {Content="Cancel",Margin=new Thickness(8,0,0,0),IsEnabled=benchmarkRunning};benchmarkCancelButton.Click+=(_,_)=>CancelBenchmark();actions.Children.Add(benchmarkCancelButton);intro.Children.Add(actions);
-        benchmarkProgressBar=new ProgressBar {Minimum=0,Maximum=100,Value=benchmarkPercent,Height=5,Foreground=Brush("#F05261"),Background=Brush("#353A48"),BorderThickness=new Thickness(0)};intro.Children.Add(benchmarkProgressBar);
+        benchmarkProgressBar=new ProgressBar {Minimum=0,Maximum=100,Value=benchmarkPercent,Height=5,Foreground=Brush("#A73543"),Background=Brush("#353A48"),BorderThickness=new Thickness(0)};intro.Children.Add(benchmarkProgressBar);
         benchmarkStageLabel=Text(snapshot is not null ? "Return to live to benchmark this computer." : benchmarkStatus,11,"#A0A8BA");benchmarkStageLabel.Margin=new Thickness(0,10,0,0);intro.Children.Add(benchmarkStageLabel);
         Body.Children.Add(Panel(intro));
         List<BenchmarkResult> history=[];
         try { history=BenchmarkStore.Load(benchmarkStorePath); }
-        catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException) { Body.Children.Add(Panel(Text("History could not be read: "+e.Message,12,"#F67986"))); }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException) { Body.Children.Add(Panel(Text("History could not be read: "+e.Message,12,"#D48690"))); }
         var result=benchmarkSelected ?? history.FirstOrDefault();
         if(result is not null)
         {

@@ -10,12 +10,11 @@ public partial class MainWindow
 {
     private readonly Dictionary<string,ToggleButton> overviewTiles=[];
     private string? focusedMetric;
-    private TextBlock? gpuStatusBadge;
     public string? FocusedMetric => focusedMetric;
     private static LinearGradientBrush SurfaceBorder(bool active=false)
     {
         var brush=new LinearGradientBrush {StartPoint=new Point(0,0),EndPoint=new Point(0,1)};
-        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(active ? "#F1A0AC" : "#485262"),0));
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(active ? "#BD7B86" : "#485262"),0));
         brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(active ? "#66505C" : "#343C4B"),0.045));
         brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(active ? "#45404E" : "#2D3441"),1));
         brush.Freeze();return brush;
@@ -45,9 +44,5 @@ public partial class MainWindow
             tile.RenderTransform=new TranslateTransform(0,active && SystemParameters.ClientAreaAnimation ? -1 : 0);
             var card=(Border)tile.Content;card.Background=Brush(active ? "#2B3240" : "#232A35");card.BorderBrush=SurfaceBorder(active);card.Effect=SurfaceShadow(active);
         }
-    }
-    private void RefreshGpuBadge()
-    {
-        if(gpuStatusBadge is not null)gpuStatusBadge.Text=snapshot is not null ? "Saved" : paused ? "Paused" : "Live";
     }
 }

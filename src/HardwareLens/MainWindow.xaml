@@ -5,7 +5,7 @@
  <Grid Background="#17191F">
   <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <Grid x:Name="TitleBar" Background="#1D2028">
-   <StackPanel Orientation="Horizontal" Margin="11,0,0,0" VerticalAlignment="Center"><Border Background="#F05261" Width="20" Height="20" CornerRadius="5"><TextBlock Text="H" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"/></Border><TextBlock Text="Hardware Lens" FontSize="12" Margin="9,0,0,0" VerticalAlignment="Center"/></StackPanel>
+   <StackPanel Orientation="Horizontal" Margin="11,0,0,0" VerticalAlignment="Center"><Border Background="#A73543" Width="20" Height="20" CornerRadius="5"><TextBlock Text="H" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"/></Border><TextBlock Text="Hardware Lens" FontSize="12" Margin="9,0,0,0" VerticalAlignment="Center"/></StackPanel>
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" shell:WindowChrome.IsHitTestVisibleInChrome="True">
     <Button x:Name="MinimizeButton" Style="{StaticResource CaptionButton}" Click="MinimizeWindow" ToolTip="Minimize" AutomationProperties.Name="Minimize"><TextBlock Text="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="10"/></Button>
     <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Click="MaximizeWindow" ToolTip="Maximize" AutomationProperties.Name="Maximize"><TextBlock x:Name="MaximizeGlyph" Text="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="10"/></Button>
@@ -20,7 +20,7 @@
     <StackPanel DockPanel.Dock="Bottom" Margin="4,12,4,0">
      <Button x:Name="DiagnosticsButton" Content="Collection Notes" Click="ShowDiagnostics" HorizontalContentAlignment="Left" FontSize="11" Margin="0,0,0,10"/>
      <TextBlock Text="Local Hardware Inspection" Foreground="#8F96A8" FontSize="8"/>
-     <TextBlock Text="No account. No cloud.     v0.2.2" Foreground="#8F96A8" FontSize="10" Margin="0,7,0,0"/>
+     <TextBlock Text="No account. No cloud.     v0.2.3" Foreground="#8F96A8" FontSize="10" Margin="0,7,0,0"/>
     </StackPanel>
     <ScrollViewer><StackPanel x:Name="Navigation"/></ScrollViewer>
    </DockPanel>
@@ -33,7 +33,7 @@
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
      <Button x:Name="LiveButton" Content="Back To Live" Padding="10,7" FontSize="11" Click="ReturnLive" Visibility="Collapsed" Margin="0,0,8,0"/>
      <Button x:Name="OpenButton" Content="Open Snapshot" Padding="11,7" FontSize="11" Click="OpenSnapshot" Margin="0,0,8,0" ToolTip="Open a Hardware Lens JSON snapshot"/>
-     <Button x:Name="ExportButton" Content="Export Report  ↗" Padding="11,7" FontSize="11" Click="ExportReport" Background="#D94859" IsEnabled="False" ToolTip="Export inventory, identifiers, network addresses and current readings"/>
+     <Button x:Name="ExportButton" Content="Export Report  ↗" Padding="11,7" FontSize="11" Click="ExportReport" Background="#A43242" IsEnabled="False" ToolTip="Export inventory, identifiers, network addresses and current readings"/>
     </StackPanel>
    </Grid>
    <StackPanel x:Name="PageHeader" Grid.Row="1" Margin="0,7,0,14">
@@ -51,7 +51,7 @@
       <TextBox x:Name="SearchBox" TextChanged="SearchChanged" ToolTip="Filter devices, specifications and sensor readings" AutomationProperties.Name="Search hardware"/>
       <TextBlock Text="Search hardware…" Foreground="#828B9F" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
      </Grid>
-     <TextBlock x:Name="LiveLabel" Grid.Column="1" Text="●  SCANNING" Foreground="#F67986" VerticalAlignment="Center" FontSize="11"/>
+     <TextBlock x:Name="LiveLabel" Grid.Column="1" Text="●  SCANNING" Foreground="#D48690" VerticalAlignment="Center" FontSize="11"/>
     </Grid>
    </StackPanel>
    <ScrollViewer x:Name="ContentScroll" Grid.Row="2" Padding="0,0,10,0"><StackPanel x:Name="Body"/></ScrollViewer>
