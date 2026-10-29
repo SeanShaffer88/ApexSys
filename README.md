@@ -29,24 +29,51 @@ Version 0.1.2 was verified on a Ryzen 7 8700F with PawnIO 2.2.0 and an elevated 
 - Search within each category; search all inventory from Overview. Copy complete device details.
 - Pause/resume live readings, rescan inventory, and Celsius/Fahrenheit display.
 - Export JSON snapshots, text reports and XML reports. Reopen Hardware Lens JSON snapshots in an explicitly frozen view and return to live data.
-- Local data collection only: no accounts, telemetry, analytics, remote reporting or app network requests. Network readings are local interface counters.
+- Local data collection: no accounts, telemetry, analytics or remote reporting. Network readings are local interface counters. The Sensor Setup Wizard accesses the network only when you explicitly choose to download the official driver; it verifies the pinned SHA-256 before launching installation.
 - CPU + memory benchmark with progress, cancellation, local history, comparisons against prior matching runs and JSON result export.
 
 ## Benchmark
 
-Open **Benchmark** in the sidebar and choose **Start benchmark**. A normal run takes about 15 seconds plus initialization. It measures single-thread SHA-256 throughput, SHA-256 throughput across all logical processors, and managed memory-copy throughput with a 32 MiB source buffer and a separate 32 MiB destination buffer. Rates use decimal MB/s and GB/s. SHA-256 uses .NET's platform implementation, including hardware acceleration where supported. Initialization and hash warmup are excluded; elapsed time and bytes processed are recorded. Memory copies are verified for correctness after timing.
+Open **Benchmark** in the sidebar and choose **Start benchmark**. A Standard trial takes about 15 seconds plus initialization; the default three-trial run takes about 45 seconds plus warmup. It measures single-thread SHA-256 throughput, SHA-256 throughput across all logical processors, and managed memory-copy throughput with a 32 MiB source buffer and a separate 32 MiB destination buffer. Rates use decimal MB/s and GB/s. SHA-256 uses .NET's platform implementation, including hardware acceleration where supported. Initialization and hash warmup are excluded; elapsed time and bytes processed are recorded. Memory copies are verified for correctness after timing.
 
 These are Hardware Lens version-1 workload measurements; they are not Geekbench/Cinebench scores or raw DRAM bandwidth. Memory-copy throughput includes CPU and cache effects. Close other busy applications and compare similar conditions. The app displays percentage changes only against an earlier run with matching workload version, CPU, usable memory, runtime and worker count. Cancel stops the work without saving a partial result. Live sensor monitoring continues while benchmarking.
 
-The last 50 successful runs are stored in `%LOCALAPPDATA%\HardwareLens\benchmarks.json`. Select a run to view it or export its JSON. Existing malformed history is preserved rather than overwritten. Benchmarking is available in live mode; saved hardware snapshots cannot be benchmarked.
+The last 50 successful results are stored in the active profile: `Data/benchmarks.json` for portable mode or `%LOCALAPPDATA%\HardwareLens\benchmarks.json` for installed mode. Select a run to view it or export its JSON. Existing malformed history is preserved rather than overwritten. Benchmarking is available in live mode; saved hardware snapshots cannot be benchmarked.
 
-Reports **include serial numbers, MAC addresses and IP addresses**. Review them before sharing. Hardware Lens JSON snapshots are its own format; proprietary `.speccy` files are not supported.
+Full reports can include **serial numbers, MAC addresses and IP addresses**; privacy-safe exports redact these by default. Review full reports before sharing. Hardware Lens JSON snapshots are its own format; proprietary `.speccy` files are not supported.
+
+In v0.3.0, privacy-safe redaction is enabled by default for reports and copied device details. You can choose full reports in Settings. Redaction removes machine names, serials, network addresses and system paths; it marks the report as redacted. Hardware model names and performance readings remain.
+
+## Advanced Tools In v0.3.0
+
+The **Tools** menu contains **Thermal History**, **CPU Activity**, **Drive Health**, **Battery Health**, **Compare Snapshots**, **Compare Benchmarks**, **Settings**, and **Sensor Setup**.
+
+- **Sensor Setup Wizard:** checks administrator access, installed PawnIO version, access to the driver device, available sensors, and CPU temperature. The explicit Install/Repair action downloads the official signed 2.2.0 installer and verifies its pinned hash. Restart after changing the driver. Nothing is installed automatically at app startup.
+- **GPU Selection:** choose Automatic or an explicit adapter in Settings. Overview, VRAM readings and GPU thermal history follow the selection.
+- **Thermal History:** keeps up to 600 timestamped samples with real-time CPU/GPU plots. Missing sensor values appear as gaps. Values follow Celsius/Fahrenheit display settings.
+- **Thermal Alerts:** opt in through Settings; configurable CPU/GPU limits use a 5 °C hysteresis and a one-minute cooldown. Notifications use the Windows notification area; Windows can suppress notifications according to your system settings. The app never changes fan speeds, power limits or clock settings.
+- **Configurable Overview:** choose one to three CPU, GPU, Memory, VRAM, Network or Storage cards and reorder them. The three-card limit retains the no-scroll compact layout. Storage shows system-volume usage; VRAM uses compatible dedicated-memory sensors.
+- **Per-Core Charts:** CPU Activity shows logical-processor sensor history with fixed 0–100% axes.
+- **Drive Health:** reads Windows physical-drive health/reliability counters and exposed ATA S.M.A.R.T. prediction/attribute tables. Temperature, wear, hours and error counters depend on the device and its provider. Raw attributes are vendor-specific. This does not promise every NVMe/USB/RAID controller exposes every metric.
+- **Battery Health:** reports charge, design/full-charge capacity, capacity ratio and cycles when exposed by Windows battery firmware. Desktops show that no battery is present; unsupported values stay unavailable. Relative-capacity batteries are labeled with relative units.
+- **Snapshot Comparison:** open a baseline and compare another snapshot or current inventory; changed, added and removed fields appear side by side. Devices align by category and ordinal position, so moving or reordering devices can appear as changes.
+- **Repeated Benchmarks:** choose 1, 3 or 5 trials. Reported throughput is the median measured trial for each workload; variation is the sample coefficient of variation. Every trial remains in the exported result.
+- **Benchmark Thermal Trace:** stores available CPU/GPU temperatures and clocks sampled during the benchmark; displays the trace, peak CPU temperature and average CPU clock. Very short verification runs may not contain a sensor sample.
+- **Benchmark Comparison:** select two saved runs for side-by-side throughput and percentage changes; differing hardware/workloads are explicitly labeled.
+- **Profiles:** Quick runs two seconds per workload; Standard five seconds; Extended fifteen seconds, multiplied by the repetition count. Warmup is additional. Cancellation saves no partial result.
+- **Adaptive Polling:** two-second sampling while active, five seconds while inactive, fifteen seconds while minimized. Benchmarks retain two-second thermal sampling. Disable adaptive polling in Settings if desired.
+- **Incremental Sensor Rendering:** unchanged sensor rows are reused; only values change. A topology/filter change rebuilds the rows while preserving scroll position.
+- **Failure Isolation:** an individual failing hardware device or sensor does not prevent remaining devices from being sampled. Errors remain visible in diagnostics.
+- **Portable Profiles:** the portable ZIP includes `portable.flag`; settings, benchmark history and driver downloads live in `Data/` beside the executable. The MSI omits that marker and uses Local AppData. Settings can switch profiles; existing destination history is preserved. Personal `Data/` folders are excluded from release packages.
+- **HL Monogram:** the selected red-and-silver icon is embedded in the app, title bar, installer and Start Menu shortcut, with ten Windows icon sizes from 16 through 256 pixels.
+
+Build signing is excluded as requested; no signing certificate is used.
 
 ## Accuracy and limitations
 
 Inventory comes from Windows WMI and networking APIs; sensor readings come from LibreHardwareMonitor. Readings depend on hardware, firmware and permissions. Null sensor values are omitted; readings are never simulated. CPU is measured from system-wide kernel counters, memory from `GlobalMemoryStatusEx`, and network throughput from deltas in active, non-loopback adapter counters (virtual adapters can count traffic too). The first CPU sample requires a second reading. A rescan updates static inventory; device changes otherwise require a rescan. The activity chart keeps 60 samples in memory (normally two minutes), and does not persist historical data in snapshots.
 
-Windows disk `Status` is a device status, **not a comprehensive S.M.A.R.T. health test**. WMI graphics memory is intentionally not displayed because its legacy 32-bit field misreports large modern VRAM capacities; compatible GPU sensors may expose dedicated memory instead. Full S.M.A.R.T. attribute tables, `.speccy` import, public snapshot hosting, update services and proprietary Speccy internals are not implemented.
+Windows disk `Status` is a device status, **not a comprehensive S.M.A.R.T. health test**. WMI graphics memory is intentionally not displayed because its legacy 32-bit field misreports large modern VRAM capacities; compatible GPU sensors may expose dedicated memory instead. Drive Health adds exposed ATA S.M.A.R.T. tables and Windows reliability counters, subject to provider support. Proprietary `.speccy` import, public snapshot hosting, update services and proprietary Speccy internals are not implemented.
 
 ## Build and verify
 

@@ -2,12 +2,12 @@ namespace HardwareLens;
 
 public sealed record GpuMetrics(string Name, float? Temperature, float? Usage)
 {
-    public static GpuMetrics? Select(Snapshot snapshot)
+    public static GpuMetrics? Select(Snapshot snapshot,string? preferred=null)
     {
         var names = snapshot.Categories.FirstOrDefault(c => c.Name == "Graphics")?.Devices.Select(d => d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
         var devices = (snapshot.Sample?.Sensors ?? []).Where(s => s.HardwareType?.StartsWith("Gpu", StringComparison.Ordinal) == true || names.Contains(s.Hardware))
             .GroupBy(s => s.Hardware)
-            .OrderBy(g => g.Any(s => s.HardwareType is "GpuNvidia" or "GpuAmd") ? 0 : 1).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase);
+            .OrderBy(g=>g.Key==preferred ? 0 : 1).ThenBy(g => g.Any(s => s.HardwareType is "GpuNvidia" or "GpuAmd") ? 0 : 1).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase);
         foreach(var device in devices)
         {
             // Never substitute memory temperature or memory/power utilization for GPU core readings.

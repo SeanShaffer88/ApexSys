@@ -24,20 +24,33 @@ public partial class MainWindow
         overviewTiles.Clear();
         var metrics=new Grid {Margin=new Thickness(0,0,0,8)};
         overviewMetrics=metrics;
-        for(int i=0;i<3;i++)metrics.ColumnDefinitions.Add(new ColumnDefinition());
+        for(int i=0;i<settings.OverviewCards.Count;i++)metrics.ColumnDefinitions.Add(new ColumnDefinition());
         (Border Card,TextBlock Value,StackPanel Footer) Metric(string label,int column)
         {
             var stack=new StackPanel();stack.Children.Add(Text(label,10,"#A0A7B9"));
             var value=Text("—",24);value.Margin=new Thickness(0,1,0,1);stack.Children.Add(value);
             var footer=new StackPanel {Orientation=Orientation.Horizontal};stack.Children.Add(footer);
-            var card=Panel(stack,new Thickness(0,0,column==2 ? 0 : 8,0));card.Padding=new Thickness(10,8,10,8);card.Height=84;
+            var card=Panel(stack,new Thickness(0,0,column==settings.OverviewCards.Count-1 ? 0 : 8,0));card.Padding=new Thickness(10,8,10,8);card.Height=84;
             var tile=MetricTile(label,card);Grid.SetColumn(tile,column);metrics.Children.Add(tile);return(card,value,footer);
         }
-        var cpu=Metric("CPU",0);cpuValue=cpu.Value;cpu.Footer.Children.Add(Text("Temp  ",10,"#969DAE"));
-        temperatureValue=Text("—",12);temperatureHint=Text("Waiting for a reading",11);temperatureValue.ToolTip=temperatureHint;cpu.Footer.Children.Add(temperatureValue);cpu.Card.ToolTip=First("Processor");
-        var gpu=Metric("GPU",1);gpuUsageValue=gpu.Value;gpu.Footer.Children.Add(Text("Temp  ",10,"#969DAE"));gpuTemperatureValue=Text("—",12);gpu.Footer.Children.Add(gpuTemperatureValue);
-        gpuHint=Text("Waiting for a reading",11);gpu.Card.ToolTip=gpuHint;
-        var memory=Metric("Memory",2);memoryValue=memory.Value;memoryHint=Text("Waiting for a reading",10,"#969DAE");memory.Footer.Children.Add(memoryHint);
+        cpuValue=memoryValue=temperatureValue=memoryHint=temperatureHint=gpuTemperatureValue=gpuUsageValue=gpuHint=null;
+        vramValue=vramHint=networkCardValue=networkCardHint=storageCardValue=storageCardHint=null;
+        for(int index=0;index<settings.OverviewCards.Count;index++)
+        {
+            string name=settings.OverviewCards[index];var metric=Metric(name,index);
+            if(name=="CPU")
+            {
+                cpuValue=metric.Value;metric.Footer.Children.Add(Text("Temp  ",10,"#969DAE"));temperatureValue=Text("—",12);temperatureHint=Text("Waiting for a reading",11);temperatureValue.ToolTip=temperatureHint;metric.Footer.Children.Add(temperatureValue);metric.Card.ToolTip=First("Processor");
+            }
+            else if(name=="GPU")
+            {
+                gpuUsageValue=metric.Value;metric.Footer.Children.Add(Text("Temp  ",10,"#969DAE"));gpuTemperatureValue=Text("—",12);metric.Footer.Children.Add(gpuTemperatureValue);gpuHint=Text("Waiting for a reading",11);metric.Card.ToolTip=gpuHint;
+            }
+            else if(name=="Memory"){memoryValue=metric.Value;memoryHint=Text("—",10,"#969DAE");metric.Footer.Children.Add(memoryHint);}
+            else if(name=="VRAM"){vramValue=metric.Value;vramHint=Text("—",10,"#969DAE");metric.Footer.Children.Add(vramHint);}
+            else if(name=="Network"){networkCardValue=metric.Value;networkCardValue.FontSize=19;networkCardHint=Text("—",10,"#969DAE");metric.Footer.Children.Add(networkCardHint);}
+            else if(name=="Storage"){storageCardValue=metric.Value;storageCardHint=Text("System Drive",10,"#969DAE");metric.Footer.Children.Add(storageCardHint);}
+        }
         Body.Children.Add(metrics);
 
         var inventory=new StackPanel();var heading=new DockPanel();

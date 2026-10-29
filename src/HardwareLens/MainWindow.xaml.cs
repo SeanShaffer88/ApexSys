@@ -43,6 +43,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        try{settings=UserSettings.Load();}catch(Exception ex){StatusLabel.Text="Settings: "+ex.Message;}
+        fahrenheit=settings.Fahrenheit;UnitButton.Content=fahrenheit ? "°F" : "°C";
         SearchBox.Text = "";
         SearchBox.Tag = "Search hardware…";
         string[] icons = ["▦","▤","▣","▥","▧","▱","◫","◉","♫","⌘","⌁","∿","◴"];
@@ -57,8 +59,9 @@ public partial class MainWindow : Window
         }
         timer.Tick += async (_,_) => await Poll();
         ContentScroll.SizeChanged += (_,_) => SizeOverviewChart();
+        Activated+=(_,_)=>UpdatePollingInterval();Deactivated+=(_,_)=>UpdatePollingInterval();
         Loaded += (_,_) => Initialization = InitializeAsync();
-        Closed += (_,_) => { closing = true; benchmarkCancellation?.Cancel(); timer.Stop(); if (!busy && !scanning) monitor.Dispose(); };
+        Closed += (_,_) => { closing = true; thermalNotifier.Dispose();benchmarkCancellation?.Cancel(); timer.Stop(); if (!busy && !scanning) monitor.Dispose(); };
         Render();
     }
     private async Task InitializeAsync()
@@ -80,6 +83,7 @@ public partial class MainWindow : Window
     }
     public async Task Poll()
     {
+        UpdatePollingInterval();
         if (busy || scanning || paused || snapshot is not null || closing || live is null) return;
         busy = true;
         try
@@ -87,10 +91,10 @@ public partial class MainWindow : Window
             var sample = await Task.Run(monitor.Read);
             if (closing || paused || snapshot is not null) return;
             live.Sample = sample; live.CapturedAt = sample.Time;
-            chart.Add(sample);
+            chart.Add(sample);RecordTelemetry(sample);
             if(category == "Overview" && string.IsNullOrWhiteSpace(SearchBox.Text)) UpdateMetrics();
-            else if(category == "Sensors") Render();
-            LiveLabel.Text = "●  LIVE · 2 SEC";
+            else if(category == "Sensors") UpdateSensorView(sample);
+            LiveLabel.Text = $"●  Live · {timer.Interval.TotalSeconds:0} Sec";
             StatusLabel.Text = $"Updated {sample.Time:HH:mm:ss}  ·  {sample.Sensors.Count} available sensors  ·  Reports include device identifiers and network addresses.";
         }
         catch(Exception e) { LiveLabel.Text = "●  READ ERROR"; StatusLabel.Text = "Live readings: " + e.Message; }
@@ -117,10 +121,11 @@ public partial class MainWindow : Window
         SearchRow.Margin=compactOverview ? new Thickness(0,8,0,0) : new Thickness(0);
         ToolbarRow.Height=new GridLength(compactOverview ? 40 : 46);
         ContentScroll.Padding=compactOverview ? new Thickness(0,2,0,0) : new Thickness(0,0,10,0);
-        SearchBox.IsEnabled=category!="Benchmark";
-        PageActions.Visibility=category=="Benchmark" ? Visibility.Collapsed : Visibility.Visible;
-        SearchRow.Visibility=category=="Benchmark" ? Visibility.Collapsed : Visibility.Visible;
-        if(category=="Benchmark") RenderBenchmark();
+        SearchBox.IsEnabled=category!="Benchmark" && !AdvancedViews.Contains(category);
+        PageActions.Visibility=category=="Benchmark" || (AdvancedViews.Contains(category) && category!="Thermal History") ? Visibility.Collapsed : Visibility.Visible;
+        SearchRow.Visibility=category=="Benchmark" || AdvancedViews.Contains(category) ? Visibility.Collapsed : Visibility.Visible;
+        if(AdvancedViews.Contains(category))RenderAdvanced();
+        else if(category=="Benchmark") RenderBenchmark();
         else if(category == "Overview" && string.IsNullOrWhiteSpace(SearchBox.Text)) RenderOverview();
         else if(category == "Sensors") RenderSensors();
         else RenderDetails(category == "Overview" ? Current.Categories : Current.Categories.Where(c => c.Name == category));
@@ -135,23 +140,29 @@ public partial class MainWindow : Window
     private string Temperature(float value) => fahrenheit ? $"{value*1.8+32:0.#} °F" : $"{value:0.#} °C";
     private void UpdateMetrics()
     {
-        if(Current?.Sample is not { } s || cpuValue is null) return;
-        cpuValue.Text=s.CpuPercent is double c ? $"{c:0.#} %" : "—";
-        memoryValue!.Text=Inventory.Bytes(s.MemoryUsed);memoryHint!.Text=$"{s.MemoryPercent:0.#}% of {Inventory.Bytes(s.MemoryTotal)} usable";
-        var cpuNames=Current.Categories.FirstOrDefault(c=>c.Name=="Processor")?.Devices.Select(d=>d.Name).ToHashSet() ?? [];
-        var temps=s.Sensors.Where(x=>x.Type=="Temperature" && x.Value.HasValue && cpuNames.Contains(x.Hardware)).ToList();
-        // Hardware monitor and WMI names can differ slightly, so also recognize explicit CPU sensor labels.
-        if(temps.Count==0) temps=s.Sensors.Where(x=>x.Type=="Temperature" && x.Value.HasValue && (x.Name.StartsWith("CPU",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Ryzen",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Intel Core",StringComparison.OrdinalIgnoreCase))).ToList();
-        temperatureValue!.Text=temps.Count>0 ? Temperature(temps.Max(x=>x.Value!.Value)) : "Unavailable";
-        temperatureValue.FontSize=temps.Count>0 ? 12 : 11;
-        temperatureHint!.Text=temps.Count>0 ? "Hottest reported CPU sensor" : snapshot is not null ? "Not recorded in this snapshot" : MonitorService.AccessWarning is { } warning ? warning.Contains("driver") ? "PawnIO driver missing · see Collection Notes" : "Administrator access required" : "No compatible CPU temperature reported";
-        var gpu=GpuMetrics.Select(Current);
-        gpuTemperatureValue!.Text=gpu?.Temperature is float gpuTemp ? Temperature(gpuTemp) : "Unavailable";
-        gpuTemperatureValue.FontSize=gpu?.Temperature is not null ? 12 : 11;
-        gpuUsageValue!.Text=gpu?.Usage is float load ? $"{load:0.#} %" : "Unavailable";
-        gpuUsageValue.FontSize=gpu?.Usage is not null ? 24 : 16;
-        gpuHint!.Text=gpu?.Name ?? "No compatible GPU core sensor reported";
-        if(netValue is not null) netValue.Text=$"↓ {Inventory.Bytes((ulong)Math.Max(0,s.ReceiveBytesPerSecond))}/s   ↑ {Inventory.Bytes((ulong)Math.Max(0,s.SendBytesPerSecond))}/s";
+        if(Current?.Sample is not { } s)return;
+        if(cpuValue is not null)cpuValue.Text=s.CpuPercent is double c ? $"{c:0.#} %" : "—";
+        if(memoryValue is not null){memoryValue.Text=Inventory.Bytes(s.MemoryUsed);memoryHint!.Text=$"{s.MemoryPercent:0.#}% of {Inventory.Bytes(s.MemoryTotal)} usable";}
+        var cpuTemp=Telemetry.CpuTemperature(s);
+        if(temperatureValue is not null)
+        {
+            temperatureValue.Text=cpuTemp is float t ? Temperature(t) : "Unavailable";temperatureValue.FontSize=cpuTemp is not null ? 12 : 11;
+            temperatureHint!.Text=cpuTemp is not null ? "Hottest reported CPU sensor" : snapshot is not null ? "Not recorded in this snapshot" : MonitorService.AccessWarning ?? "No compatible CPU temperature reported";
+        }
+        var gpu=GpuMetrics.Select(Current,settings.SelectedGpu);
+        if(gpuUsageValue is not null)
+        {
+            gpuTemperatureValue!.Text=gpu?.Temperature is float gt ? Temperature(gt) : "Unavailable";gpuTemperatureValue.FontSize=gpu?.Temperature is not null ? 12 : 11;
+            gpuUsageValue.Text=gpu?.Usage is float load ? $"{load:0.#} %" : "Unavailable";gpuUsageValue.FontSize=gpu?.Usage is not null ? 24 : 16;gpuHint!.Text=gpu?.Name ?? "No compatible GPU core sensor reported";
+        }
+        if(vramValue is not null)
+        {
+            var used=s.Sensors.Where(x=>x.Hardware==gpu?.Name && x.Value.HasValue && x.Type is "Data" or "SmallData").OrderBy(x=>x.Name=="GPU Memory Used" ? 0 : 1).FirstOrDefault(x=>x.Name=="GPU Memory Used" || x.Name=="D3D Dedicated Memory Used");
+            vramValue.Text=used?.Value is float mb ? Inventory.Bytes((ulong)Math.Max(0,mb*(used.Unit=="GB" ? 1073741824d : 1048576d))) : "Unavailable";vramValue.FontSize=used is null ? 16 : 24;vramHint!.Text="Dedicated Graphics Memory";
+        }
+        if(networkCardValue is not null){networkCardValue.Text=$"↓ {Inventory.Bytes((ulong)Math.Max(0,s.ReceiveBytesPerSecond))}/s";networkCardHint!.Text=$"↑ {Inventory.Bytes((ulong)Math.Max(0,s.SendBytesPerSecond))}/s";}
+        if(storageCardValue is not null){storageCardValue.Text=s.SystemDriveTotal is >0 && s.SystemDriveFree is ulong free ? $"{100d*(s.SystemDriveTotal.Value-free)/s.SystemDriveTotal.Value:0.#} %" : "Unavailable";storageCardValue.FontSize=s.SystemDriveTotal is >0 ? 24 : 16;storageCardHint!.Text=s.SystemDriveFree is ulong f ? Inventory.Bytes(f)+" Free" : "Not Recorded";}
+        if(netValue is not null)netValue.Text=$"↓ {Inventory.Bytes((ulong)Math.Max(0,s.ReceiveBytesPerSecond))}/s   ↑ {Inventory.Bytes((ulong)Math.Max(0,s.SendBytesPerSecond))}/s";
     }
     private void RenderDetails(IEnumerable<Category> categories)
     {
@@ -164,7 +175,7 @@ public partial class MainWindow : Window
             if(details.Count==0) continue;
             var stack=new StackPanel(); var header=new DockPanel();
             var copy=new Button { Content="Copy",FontSize=11,Padding=new Thickness(10,5,10,5),HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(12,0,0,0) };
-            copy.Click+=(_,_)=> { try { Clipboard.SetText(d.Name+Environment.NewLine+string.Join(Environment.NewLine,d.Details.Select(p=>$"{p.Name}: {p.Value}")));StatusLabel.Text="Device details copied."; } catch(Exception e) { StatusLabel.Text="Clipboard: "+e.Message; } };
+            copy.Click+=(_,_)=> { try { var copied=settings.RedactReports ? SnapshotTools.Redact(new Snapshot {Machine=Current?.Machine ?? Environment.MachineName,Categories=[new Category("Copied Device",[d])]}).Categories[0].Devices[0] : d; Clipboard.SetText(copied.Name+Environment.NewLine+string.Join(Environment.NewLine,copied.Details.Select(p=>$"{p.Name}: {p.Value}")));StatusLabel.Text=settings.RedactReports ? "Redacted device details copied." : "Device details copied."; } catch(Exception e) { StatusLabel.Text="Clipboard: "+e.Message; } };
             DockPanel.SetDock(copy,Dock.Right);header.Children.Add(copy);header.Children.Add(Text(d.Name,16));stack.Children.Add(header);
             foreach(var p in details)
             {
@@ -177,24 +188,37 @@ public partial class MainWindow : Window
     }
     private void RenderSensors()
     {
+        SensorVisualRebuilds++;sensorValueLabels.Clear();
         var readings=Current?.Sample?.Sensors ?? [];
         string q=SearchBox.Text.Trim();
         var groups=readings.Where(s=>s.Hardware.Contains(q,StringComparison.OrdinalIgnoreCase)||s.Name.Contains(q,StringComparison.OrdinalIgnoreCase)||s.Type.Contains(q,StringComparison.OrdinalIgnoreCase)).GroupBy(s=>s.Hardware);
         var cats=groups.Select(g=>new Category("Sensors",[new Device(g.Key,g.Select(s=>new Detail($"{s.Name} · {s.Type}",s.Value is float v ? s.Type=="Temperature" ? Temperature(v) : $"{v:0.##} {s.Unit}" : "Unavailable")).ToList())])).ToList();
         if(cats.Count==0) { Body.Children.Add(Panel(Text(q.Length>0 ? "No sensors match this search." : "No sensors reported. Your hardware may require administrator access or may not expose compatible sensors.",15,"#A3ABBD")));return; }
-        // Already filtered by sensor name/type above; render all surviving properties.
-        foreach(var c in cats)
+        foreach(var group in readings.Where(s=>s.Hardware.Contains(q,StringComparison.OrdinalIgnoreCase)||s.Name.Contains(q,StringComparison.OrdinalIgnoreCase)||s.Type.Contains(q,StringComparison.OrdinalIgnoreCase)).GroupBy(s=>s.Hardware))
         {
-            var stack=new StackPanel();stack.Children.Add(Text(c.Devices[0].Name,16));
-            foreach(var p in c.Devices[0].Details)
+            var stack=new StackPanel();stack.Children.Add(Text(group.Key,16));
+            int index=0;
+            foreach(var sensor in group)
             {
-                var row=new Grid { Margin=new Thickness(0,14,0,0) };row.ColumnDefinitions.Add(new ColumnDefinition());row.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(160) });row.Children.Add(Text(p.Name,12,"#A0A8BA"));var value=Text(p.Value,13);Grid.SetColumn(value,1);row.Children.Add(value);stack.Children.Add(row);
+                var row=new Grid {Margin=new Thickness(0,14,0,0)};row.ColumnDefinitions.Add(new ColumnDefinition());row.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(160)});
+                row.Children.Add(Text(sensor.Name+" · "+sensor.Type,12,"#A0A8BA"));var value=Text(SensorText(sensor),13);Grid.SetColumn(value,1);row.Children.Add(value);stack.Children.Add(row);
+                sensorValueLabels[SensorKey(sensor,index++)]=value;
             }
             Body.Children.Add(Panel(stack));
         }
     }
+    private string SensorText(SensorReading s)=>s.Value is float v ? s.Type=="Temperature" ? Temperature(v) : $"{v:0.##} {s.Unit}" : "Unavailable";
+    private static string SensorKey(SensorReading s,int index)=>$"{s.Hardware}|{s.Name}|{s.Type}|{index}";
+    public void UpdateSensorView(LiveSample sample)
+    {
+        string q=SearchBox.Text.Trim();var values=new Dictionary<string,SensorReading>();
+        foreach(var group in sample.Sensors.Where(s=>s.Hardware.Contains(q,StringComparison.OrdinalIgnoreCase)||s.Name.Contains(q,StringComparison.OrdinalIgnoreCase)||s.Type.Contains(q,StringComparison.OrdinalIgnoreCase)).GroupBy(s=>s.Hardware))
+        {int i=0;foreach(var sensor in group)values[SensorKey(sensor,i++)]=sensor;}
+        if(!values.Keys.ToHashSet().SetEquals(sensorValueLabels.Keys)){double offset=ContentScroll.VerticalOffset;Render();ContentScroll.ScrollToVerticalOffset(offset);return;}
+        foreach(var (key,sensor) in values){string text=SensorText(sensor);if(sensorValueLabels[key].Text!=text)sensorValueLabels[key].Text=text;}
+    }
     private void SearchChanged(object sender,TextChangedEventArgs e) => Render();
-    private void ToggleUnits(object sender,RoutedEventArgs e) { fahrenheit=!fahrenheit;UnitButton.Content=fahrenheit ? "°F" : "°C";Render(); }
+    private void ToggleUnits(object sender,RoutedEventArgs e) { fahrenheit=!fahrenheit;settings.Fahrenheit=fahrenheit;try{settings.Save();}catch(Exception ex){StatusLabel.Text=ex.Message;}UnitButton.Content=fahrenheit ? "°F" : "°C";Render(); }
     private void TogglePause(object sender,RoutedEventArgs e)
     {
         paused=!paused;PauseButton.Content=paused ? "Resume" : "Pause";LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";
@@ -203,7 +227,7 @@ public partial class MainWindow : Window
     {
         if(scanning || busy || snapshot is not null) return;
         scanning=true;RefreshButton.IsEnabled=false;StatusLabel.Text="Rescanning hardware…";
-        try { live=await Task.Run(Inventory.Capture);if(closing)return;Render();StatusLabel.Text="Hardware inventory refreshed."; }
+        try { healthCache.Clear();live=await Task.Run(Inventory.Capture);if(closing)return;Render();StatusLabel.Text="Hardware inventory refreshed."; }
         catch(Exception ex) { StatusLabel.Text="Rescan failed: "+ex.Message; }
         finally { scanning=false;RefreshButton.IsEnabled=true;if(closing)monitor.Dispose(); }
         await Poll();
@@ -211,9 +235,9 @@ public partial class MainWindow : Window
     private void ExportReport(object sender,RoutedEventArgs e)
     {
         if(Current is null)return;
-        var dialog=new SaveFileDialog { FileName=$"HardwareLens-{Current.CapturedAt:yyyyMMdd-HHmmss}",Filter="Hardware Lens snapshot (*.json)|*.json|Text report (*.txt)|*.txt|XML report (*.xml)|*.xml",DefaultExt=".json",Title="Save Report · includes serial numbers and network addresses" };
+        var dialog=new SaveFileDialog { FileName=$"HardwareLens-{Current.CapturedAt:yyyyMMdd-HHmmss}",Filter="Hardware Lens snapshot (*.json)|*.json|Text report (*.txt)|*.txt|XML report (*.xml)|*.xml",DefaultExt=".json",Title=settings.RedactReports ? "Save Privacy-Safe Report" : "Save Full Report · Includes Identifiers" };
         if(dialog.ShowDialog(this)!=true)return;
-        try { Reports.Save(Current,dialog.FileName);StatusLabel.Text="Saved report to "+dialog.FileName; }
+        try { var report=ReportSnapshot();Reports.Save(settings.RedactReports ? SnapshotTools.Redact(report) : report,dialog.FileName);StatusLabel.Text="Saved report to "+dialog.FileName; }
         catch(Exception ex) { MessageBox.Show(this,ex.Message,"Could Not Save Report",MessageBoxButton.OK,MessageBoxImage.Error); }
     }
     private void OpenSnapshot(object sender,RoutedEventArgs e)

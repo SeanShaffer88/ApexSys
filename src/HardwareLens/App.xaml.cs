@@ -10,15 +10,18 @@ namespace HardwareLens;
 
 public partial class App : Application
 {
+    public static bool SelfTest { get; private set; }
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         DispatcherUnhandledException += (_, args) =>
         {
-            try { var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HardwareLens");Directory.CreateDirectory(folder);File.AppendAllText(Path.Combine(folder,"errors.log"),$"{DateTimeOffset.Now:O}\n{args.Exception}\n"); } catch { }
-            MessageBox.Show("Hardware Lens encountered an error. Details were saved under LocalAppData\\HardwareLens\\errors.log.\n\n"+args.Exception.Message,"Hardware Lens",MessageBoxButton.OK,MessageBoxImage.Error);
+            try { var folder=AppPaths.ProfileDirectory;Directory.CreateDirectory(folder);File.AppendAllText(Path.Combine(folder,"errors.log"),$"{DateTimeOffset.Now:O}\n{args.Exception}\n"); } catch { }
+            MessageBox.Show("Hardware Lens encountered an error. Details were saved in errors.log in the active profile folder.\n\n"+args.Exception.Message,"Hardware Lens",MessageBoxButton.OK,MessageBoxImage.Error);
             args.Handled=true;
         };
+        SelfTest=e.Args.Length>=2 && e.Args[0]=="--self-test";
+        if(SelfTest)AppPaths.TestRoot=Path.Combine(Path.GetFullPath(e.Args[1]),"Profile");
         var window=new MainWindow();MainWindow=window;
         if(e.Args.Length>=2 && e.Args[0]=="--self-test")
         {
@@ -105,7 +108,8 @@ public partial class App : Application
                 Check("CPU sensor prerequisites available",MonitorService.AccessWarning is null);
                 var temperatures=s.Sample!.Sensors.Where(x=>x.Type=="Temperature" && x.Value is >0 and <=150 && (x.Hardware.Contains("Ryzen",StringComparison.OrdinalIgnoreCase) || x.Name.StartsWith("CPU",StringComparison.OrdinalIgnoreCase) || x.Hardware.Contains("Intel Core",StringComparison.OrdinalIgnoreCase))).ToList();
                 Check("Real CPU temperature sensor returns a valid reading",temperatures.Count>0);
-                Check("Overview displays the actual CPU temperature",FindText(window,$"{temperatures.Max(x=>x.Value!.Value):0.#} °C"));
+                var displayedTemperature=Telemetry.CpuTemperature(window.Current!.Sample!);
+                Check("Overview displays the actual CPU temperature",displayedTemperature is float currentTemperature && FindText(window,$"{currentTemperature:0.#} °C"));
             }
             SaveScreenshot(window,Path.Combine(folder,"live-overview.png"));
             Check("Overview fits default window without scrolling",window.OverviewFitsViewport);
@@ -145,7 +149,7 @@ public partial class App : Application
             Check("Benchmark uses one CPU worker and all logical processors",benchmark!.SingleThread.Workers==1 && benchmark.MultiThread.Workers==Environment.ProcessorCount);
             Check("Benchmark rates match bytes divided by measured elapsed time",new[]{benchmark.SingleThread,benchmark.MultiThread,benchmark.MemoryCopy}.All(x=>Math.Abs(x.MegabytesPerSecond-x.BytesProcessed/1_000_000d/x.Seconds)<0.001));
             var savedBenchmarks=BenchmarkStore.Load(historyPath);
-            Check("Benchmark result persists in local history",savedBenchmarks.Count==1 && savedBenchmarks[0]==benchmark);
+            Check("Benchmark result persists in local history",savedBenchmarks.Count==1 && JsonSerializer.Serialize(savedBenchmarks[0])==JsonSerializer.Serialize(benchmark));
             SaveScreenshot(window,Path.Combine(folder,"benchmark.png"));
             await window.RunBenchmarkAsync(0.2,historyPath);window.UpdateLayout();
             Check("Subsequent benchmark runs preserve prior history",BenchmarkStore.Load(historyPath).Count==2);
@@ -155,6 +159,7 @@ public partial class App : Application
             var badHistory=Path.Combine(folder,"invalid-benchmark-history.json");File.WriteAllText(badHistory,"[{}]");
             bool badHistoryRejected=false;try{BenchmarkStore.Load(badHistory);}catch(InvalidDataException){badHistoryRejected=true;}
             Check("Malformed benchmark history is rejected",badHistoryRejected);
+            await EnhancementChecks(window,folder,Check);
             window.SelectCategory("Overview");
             window.Width=800;window.Height=600;window.UpdateLayout();
             var root=(FrameworkElement)window.Content;

@@ -23,6 +23,8 @@ document=ET.Element('{'+ns+'}Wix')
 package=add(document,'Package',Name='Hardware Lens',Manufacturer='Sean Shaffer',Version=version,UpgradeCode='9869460E-E33F-4FCA-A1D1-504E1CF1C285',Scope='perMachine',InstallerVersion='500',Compressed='yes')
 add(package,'MajorUpgrade',DowngradeErrorMessage='A newer version of Hardware Lens is already installed.')
 add(package,'MediaTemplate',EmbedCab='yes',CompressionLevel='high')
+add(package,'Icon',Id='HardwareLensIcon',SourceFile=str(root/'src/HardwareLens/Assets/HardwareLens.ico'))
+add(package,'Property',Id='ARPPRODUCTICON',Value='HardwareLensIcon')
 add(package,'Property',Id='ARPCONTACT',Value='Sean Shaffer')
 add(package,'Property',Id='ARPURLINFOABOUT',Value='https://github.com/SeanShaffer88/hardware-lens')
 programFiles=add(package,'StandardDirectory',Id='ProgramFiles64Folder')
@@ -37,7 +39,7 @@ def ensure_dir(relative):
     result=add(parent,'Directory',Id=ident('D_',relative.as_posix()),Name=relative.name)
     directories[relative]=result
     return result
-files=sorted(f for f in payload.rglob('*') if f.is_file() and f.suffix!='.pdb')
+files=sorted(f for f in payload.rglob('*') if f.is_file() and f.suffix!='.pdb' and f.name!='portable.flag' and f.relative_to(payload).parts[0]!='Data')
 if not files or not (payload/'HardwareLens.exe').is_file():raise RuntimeError('Publish the app and run package.py first.')
 for file in files:
     relative=file.relative_to(payload)
@@ -49,7 +51,7 @@ for file in files:
     add(component,'File',**attrs)
     add(feature,'ComponentRef',Id=componentId)
 shortcut=add(menuFolder,'Component',Id='StartMenuShortcut',Guid='37E0A815-0F32-49E6-A82B-09AC6C7E7089')
-add(shortcut,'Shortcut',Id='ApplicationStartMenuShortcut',Name='Hardware Lens',Description='Hardware Information And Benchmarks',Target='[INSTALLFOLDER]HardwareLens.exe',WorkingDirectory='INSTALLFOLDER')
+add(shortcut,'Shortcut',Id='ApplicationStartMenuShortcut',Name='Hardware Lens',Description='Hardware Information And Benchmarks',Target='[INSTALLFOLDER]HardwareLens.exe',WorkingDirectory='INSTALLFOLDER',Icon='HardwareLensIcon',IconIndex='0')
 add(shortcut,'RemoveFolder',Id='RemoveStartMenuFolder',On='uninstall')
 add(shortcut,'RegistryValue',Root='HKLM',Key=r'Software\HardwareLens',Name='Installed',Type='integer',Value='1',KeyPath='yes')
 add(feature,'ComponentRef',Id='StartMenuShortcut')

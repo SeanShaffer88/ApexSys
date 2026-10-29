@@ -8,7 +8,16 @@ namespace HardwareLens;
 
 public sealed record BenchmarkMeasurement(double MegabytesPerSecond, double Seconds, long BytesProcessed, int Workers, uint Checksum);
 public sealed record BenchmarkResult(int Version, DateTimeOffset CompletedAt, string Cpu, ulong MemoryTotal, string Runtime,
-    BenchmarkMeasurement SingleThread, BenchmarkMeasurement MultiThread, BenchmarkMeasurement MemoryCopy);
+    BenchmarkMeasurement SingleThread, BenchmarkMeasurement MultiThread, BenchmarkMeasurement MemoryCopy)
+{
+    public string Profile { get; init; }="Standard";
+    public List<BenchmarkTrial> Trials { get; init; }=[];
+    public List<ThermalPoint> ThermalTrace { get; init; }=[];
+    public double SingleVariation { get; init; }
+    public double MultiVariation { get; init; }
+    public double MemoryVariation { get; init; }
+}
+public sealed record BenchmarkTrial(BenchmarkMeasurement SingleThread,BenchmarkMeasurement MultiThread,BenchmarkMeasurement MemoryCopy);
 public sealed record BenchmarkProgress(string Stage, double Percent);
 
 public static class BenchmarkService
@@ -78,7 +87,7 @@ public static class BenchmarkService
 
 public static class BenchmarkStore
 {
-    public static string DefaultPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HardwareLens","benchmarks.json");
+    public static string DefaultPath => Path.Combine(AppPaths.ProfileDirectory,"benchmarks.json");
     public static List<BenchmarkResult> Load(string? path=null)
     {
         path??=DefaultPath;if(!File.Exists(path))return [];
@@ -87,6 +96,7 @@ public static class BenchmarkStore
         foreach(var r in items)
         {
             if(r is null || r.Version!=BenchmarkService.Version || string.IsNullOrWhiteSpace(r.Cpu) || r.Runtime is null ||
+                r.Trials is null || r.ThermalTrace is null || r.Trials.Count>5 || r.ThermalTrace.Count>1200 || !new[]{"Quick","Standard","Extended"}.Contains(r.Profile) || new[]{r.SingleVariation,r.MultiVariation,r.MemoryVariation}.Any(x=>!double.IsFinite(x) || x<0) ||
                 new[]{r.SingleThread,r.MultiThread,r.MemoryCopy}.Any(x=>x is null || x.Seconds<=0 || !double.IsFinite(x.Seconds) || x.BytesProcessed<=0 || !double.IsFinite(x.MegabytesPerSecond) || x.MegabytesPerSecond<=0 || x.Workers<1))
                 throw new InvalidDataException("Unsupported or invalid benchmark result.");
         }

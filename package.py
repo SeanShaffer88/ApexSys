@@ -69,9 +69,10 @@ for filename in ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']:
     shutil.copy2(root / filename, portable / filename)
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-archive = out / f'HardwareLens-{version}-win-x64.zip'
+archive = out / f'HardwareLens-{version}-portable-win-x64.zip'
 with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
     for file in portable.rglob('*'):
-        if file.is_file() and file.suffix != '.pdb':
+        if file.is_file() and file.suffix != '.pdb' and file.name!='portable.flag' and file.relative_to(portable).parts[0]!='Data':
             z.write(file, Path('HardwareLens') / file.relative_to(portable))
+    z.writestr('HardwareLens/portable.flag','Hardware Lens Portable Profile\n')
 print(f'Packaged {archive.name}: {archive.stat().st_size:,} bytes')

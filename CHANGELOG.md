@@ -1,5 +1,17 @@
 # Changes
 
+## 0.3.0
+
+- Add Sensor Setup Wizard, GPU selection, CPU/GPU temperature history, configurable thermal notifications and logical-processor activity charts.
+- Add configurable/reorderable overview cards including VRAM, network and system-volume usage.
+- Add provider-aware drive health, exposed ATA S.M.A.R.T. attributes, and battery capacity/cycle reporting.
+- Add default privacy-safe report/clipboard exports and inventory snapshot comparison.
+- Add repeated benchmark trials with median/variation reporting, Quick/Standard/Extended profiles, thermal/clock traces and side-by-side run comparisons.
+- Add adaptive polling, incremental sensor-row updates and per-device failure isolation.
+- Add portable profiles beside the executable; keep user Data folders out of packages.
+- Apply the selected red-and-silver HL Monogram icon to the app, title bar, notification area, installer and shortcut.
+- Publish one installer and one portable ZIP. Code signing remains excluded.
+
 ## 0.2.3
 
 - Normalize overview panel gaps to eight pixels and align the search-to-content spacing.

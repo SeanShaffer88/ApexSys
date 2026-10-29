@@ -3,6 +3,7 @@ using System.Net.NetworkInformation;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.PawnIo;
 using System.Security.Principal;
+using System.IO;
 
 namespace HardwareLens;
 
@@ -13,6 +14,7 @@ public sealed class MonitorService : IDisposable
     private readonly Dictionary<string, (long Received, long Sent)> lastNetwork = [];
     private long previousTick;
     public string? SensorWarning { get; private set; }
+    public List<string> DeviceWarnings { get; }=[];
     public static string? AccessWarning => !PawnIo.IsInstalled
         ? "CPU temperature requires the PawnIO driver. Install the official signed driver from https://pawnio.eu, then restart Hardware Lens."
         : !new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)
@@ -59,23 +61,33 @@ public sealed class MonitorService : IDisposable
         var sensors = new List<SensorReading>();
         if (computer is not null)
         {
-            try { foreach (var hw in computer.Hardware) Visit(hw, sensors); }
-            catch (Exception e) { SensorWarning = "Some sensor readings are unavailable: " + e.Message; }
+            DeviceWarnings.Clear();
+            ReadIndependently(computer.Hardware,hw=>Visit(hw,sensors),(hw,e)=>DeviceWarnings.Add(hw.Name+": "+e.Message));
+            SensorWarning=AccessWarning ?? (DeviceWarnings.Count>0 ? string.Join("; ",DeviceWarnings.Take(8)) : null);
         }
+        ulong? driveTotal=null,driveFree=null;
+        try{var drive=new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);if(drive.IsReady){driveTotal=(ulong)drive.TotalSize;driveFree=(ulong)drive.AvailableFreeSpace;}}catch(IOException){}catch(UnauthorizedAccessException){}
         return new LiveSample(DateTimeOffset.Now, cpu, mem.TotalPhysical > 0 ? 100d*(mem.TotalPhysical-mem.AvailablePhysical)/mem.TotalPhysical : 0,
-            mem.TotalPhysical-mem.AvailablePhysical, mem.TotalPhysical, receive, send, sensors);
+            mem.TotalPhysical-mem.AvailablePhysical, mem.TotalPhysical, receive, send, sensors) {SystemDriveTotal=driveTotal,SystemDriveFree=driveFree};
     }
-    private static void Visit(IHardware hardware, List<SensorReading> readings)
+    public static void ReadIndependently<T>(IEnumerable<T> devices,Action<T> read,Action<T,Exception> failure)
     {
-        hardware.Update();
+        foreach(var device in devices)try{read(device);}catch(Exception e){failure(device,e);}
+    }
+    private void Visit(IHardware hardware, List<SensorReading> readings)
+    {
+        try{hardware.Update();}
+        catch(Exception e){DeviceWarnings.Add(hardware.Name+": "+e.Message);return;}
         foreach (var s in hardware.Sensors)
         {
+            try{
             if (s.Value is not float value || !float.IsFinite(value)) continue;
             // PC temperature interfaces sometimes return 0 when a privileged read failed.
             // Do not present these invalid temperatures as usable readings.
             if(s.SensorType == SensorType.Temperature && (value <= 0 || value > 150)) continue;
             string unit = s.SensorType switch { SensorType.Temperature => "°C", SensorType.Load or SensorType.Control or SensorType.Level => "%", SensorType.Clock => "MHz", SensorType.Fan => "RPM", SensorType.Voltage => "V", SensorType.Power => "W", SensorType.Data => "GB", SensorType.SmallData => "MB", SensorType.Throughput => "B/s", _ => s.SensorType.ToString() };
             readings.Add(new(hardware.Name, s.Name, s.SensorType.ToString(), value, unit, hardware.HardwareType.ToString()));
+            }catch(Exception e){DeviceWarnings.Add(hardware.Name+" / "+s.Name+": "+e.Message);}
         }
         foreach (var child in hardware.SubHardware) Visit(child, readings);
     }
