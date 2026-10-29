@@ -8,13 +8,32 @@ public static class AppPaths
     public static string? TestRoot { get; set; }
     public static string Marker => Path.Combine(TestRoot ?? AppContext.BaseDirectory,"portable.flag");
     public static bool Portable => File.Exists(Marker);
-    public static string ProfileDirectory => TestRoot is not null ? Path.Combine(TestRoot,Portable ? "Portable" : "Local") : (Portable ? Path.Combine(AppContext.BaseDirectory,"Data") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HardwareLens"));
+    public static string ProfileDirectory
+    {
+        get
+        {
+            if(TestRoot is not null)return Path.Combine(TestRoot,Portable ? "Portable" : "Local");
+            if(Portable)return Path.Combine(AppContext.BaseDirectory,"Data");
+            string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),target=Path.Combine(local,"ApexSys");
+            Migrate(Path.Combine(local,"HardwareLens"),target);return target;
+        }
+    }
+    public static void Migrate(string source,string destination)
+    {
+        if(!Directory.Exists(source))return;
+        Directory.CreateDirectory(destination);
+        foreach(string name in new[]{"settings.json","benchmarks.json","simulation-history.json","errors.log"})
+        {
+            string from=Path.Combine(source,name),to=Path.Combine(destination,name);
+            if(File.Exists(from) && !File.Exists(to))File.Copy(from,to,false);
+        }
+    }
     public static void SetPortable(bool enabled)
     {
         string before=ProfileDirectory;
-        if(enabled)File.WriteAllText(Marker,"Hardware Lens Portable Profile");else if(File.Exists(Marker))File.Delete(Marker);
+        if(enabled)File.WriteAllText(Marker,"ApexSys Portable Profile");else if(File.Exists(Marker))File.Delete(Marker);
         string after=ProfileDirectory;Directory.CreateDirectory(after);
-        foreach(string file in new[]{"settings.json","benchmarks.json"})
+        foreach(string file in new[]{"settings.json","benchmarks.json","simulation-history.json"})
         {
             string source=Path.Combine(before,file),target=Path.Combine(after,file);
             if(source!=target && File.Exists(source) && !File.Exists(target))File.Copy(source,target);

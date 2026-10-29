@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeSimulation();
         try{settings=UserSettings.Load();}catch(Exception ex){StatusLabel.Text="Settings: "+ex.Message;}
         fahrenheit=settings.Fahrenheit;UnitButton.Content=fahrenheit ? "°F" : "°C";
         SearchBox.Text = "";
@@ -84,12 +85,12 @@ public partial class MainWindow : Window
     public async Task Poll()
     {
         UpdatePollingInterval();
-        if (busy || scanning || paused || snapshot is not null || closing || live is null) return;
+        if (busy || scanning || paused || snapshot is not null || closing || live is null || IsSimulation) return;
         busy = true;
         try
         {
             var sample = await Task.Run(monitor.Read);
-            if (closing || paused || snapshot is not null) return;
+            if (closing || paused || snapshot is not null || IsSimulation) return;
             live.Sample = sample; live.CapturedAt = sample.Time;
             chart.Add(sample);RecordTelemetry(sample);
             if(category == "Overview" && string.IsNullOrWhiteSpace(SearchBox.Text)) UpdateMetrics();
@@ -102,11 +103,13 @@ public partial class MainWindow : Window
     }
     public void SelectCategory(string name)
     {
+        if(IsSimulation){ExitSimulation();}
         category = name; SearchBox.Text = ""; ContentScroll.ScrollToTop(); Render();
     }
     private void Render()
     {
         if(Body is null) return;
+        if(IsSimulation){RenderSimulation();return;}
         foreach(var n in navigation) { n.Value.Background = Brush(n.Key == category ? "#3B252E" : "#1D2028"); n.Value.Foreground = Brush(n.Key == category ? "#D48690" : "#A3AABB"); }
         PageTitle.Text = category == "Overview" ? "System Overview" : UiLabels.Header(category);
         PageSubtitle.Text = snapshot is not null ? $"Saved snapshot · {snapshot.Machine} · {snapshot.CapturedAt:g}" : category == "Overview" ? "A closer look at what powers your PC." : category == "Sensors" ? "Live readings reported by your hardware. Unsupported sensors stay unavailable." : "Device specifications reported by Windows.";
@@ -235,14 +238,14 @@ public partial class MainWindow : Window
     private void ExportReport(object sender,RoutedEventArgs e)
     {
         if(Current is null)return;
-        var dialog=new SaveFileDialog { FileName=$"HardwareLens-{Current.CapturedAt:yyyyMMdd-HHmmss}",Filter="Hardware Lens snapshot (*.json)|*.json|Text report (*.txt)|*.txt|XML report (*.xml)|*.xml",DefaultExt=".json",Title=settings.RedactReports ? "Save Privacy-Safe Report" : "Save Full Report · Includes Identifiers" };
+        var dialog=new SaveFileDialog { FileName=$"ApexSys-{Current.CapturedAt:yyyyMMdd-HHmmss}",Filter="ApexSys snapshot (*.json)|*.json|Text report (*.txt)|*.txt|XML report (*.xml)|*.xml",DefaultExt=".json",Title=settings.RedactReports ? "Save Privacy-Safe Report" : "Save Full Report · Includes Identifiers" };
         if(dialog.ShowDialog(this)!=true)return;
         try { var report=ReportSnapshot();Reports.Save(settings.RedactReports ? SnapshotTools.Redact(report) : report,dialog.FileName);StatusLabel.Text="Saved report to "+dialog.FileName; }
         catch(Exception ex) { MessageBox.Show(this,ex.Message,"Could Not Save Report",MessageBoxButton.OK,MessageBoxImage.Error); }
     }
     private void OpenSnapshot(object sender,RoutedEventArgs e)
     {
-        var dialog=new OpenFileDialog { Filter="Hardware Lens snapshot (*.json)|*.json",Title="Open Hardware Lens Snapshot" };
+        var dialog=new OpenFileDialog { Filter="ApexSys snapshot (*.json)|*.json",Title="Open ApexSys Snapshot" };
         if(dialog.ShowDialog(this)!=true)return;
         try { LoadSnapshot(dialog.FileName); }
         catch(Exception ex) { MessageBox.Show(this,ex.Message,"Could Not Open Snapshot",MessageBoxButton.OK,MessageBoxImage.Error); }
@@ -261,6 +264,6 @@ public partial class MainWindow : Window
     {
         var notes=Current?.Warnings.ToList() ?? [];
         if(monitor.SensorWarning is not null && snapshot is null && !notes.Contains(monitor.SensorWarning))notes.Add(monitor.SensorWarning);
-        MessageBox.Show(this,notes.Count>0 ? string.Join("\n\n",notes) : "No collection errors were reported.\n\nHardware and Windows permissions determine which sensors are available. Windows device status is not a full S.M.A.R.T. health assessment.\n\nHardware Lens is an independent app inspired by Speccy; it is not affiliated with Piriform or CCleaner.","Collection Notes",MessageBoxButton.OK,MessageBoxImage.Information);
+        MessageBox.Show(this,notes.Count>0 ? string.Join("\n\n",notes) : "No collection errors were reported.\n\nHardware and Windows permissions determine which sensors are available. Windows device status is not a full S.M.A.R.T. health assessment.\n\nApexSys is an independent app inspired by Speccy; it is not affiliated with Piriform or CCleaner.","Collection Notes",MessageBoxButton.OK,MessageBoxImage.Information);
     }
 }

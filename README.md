@@ -1,4 +1,17 @@
-# Hardware Lens
+# ApexSys
+
+## Simulation Lab · 0.4.0
+
+The app and executable are now **ApexSys**. Real monitoring remains the default. Select **Simulation Lab** for an isolated fictional Zen 5-inspired 8-core/16-thread and Ada-style 24 GB profile. A persistent **Simulation — Modeled Data** banner and **Return To Live** control distinguish it from real hardware readings. Live sensor collection pauses during simulation; simulation never feeds real temperature alerts or measured benchmark history.
+
+The native WPF simulator uses fixed logical ticks and seed 4201. Its five cancellable phases illustrate CPU IPC/physics, ray tracing, memory bandwidth, DX12-style raster and NVMe 4K behavior. These are modeled indices, not real DX12, CPU stress, graphics or disk benchmark workloads. Rendering speed does not change scores. Simulated stress latches at exactly 93.5 °C and requires Reset Cutoff. The inspector's cache sizes, timings, instructions, DIMM/EXPO, voltage and health values are illustrative profile entries, not detected capabilities. CPU and GPU comparisons are separate; all coefficients are invented and their synthetic percentiles describe only five model entries, never a measured population.
+
+Optional native generated PCM event and fan sounds default off. Reduced Motion follows Windows on startup; Obsidian and OLED change the simulation field. Cancel, reset, Return To Live and app shutdown clean up active sound. Save Simulation JSON and Save Diagnostics use native save dialogs and include mode, schema, model, seed, results, cutoff, methodology and vendor source links without machine identifiers. Simulation history is separate in `simulation-history.json` (last 100 runs).
+
+Reference facts: [AMD 9950X](https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x.html), [Intel 285K](https://www.intel.com/content/www/us/en/products/sku/241060/intel-core-ultra-9-processor-285k-36m-cache-up-to-5-70-ghz/specifications.html), [Apple M4 Max](https://support.apple.com/en-gb/121554), [NVIDIA RTX 4090](https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4090/). Vendor specifications support identity facts only; they do not validate simulation scores.
+
+Installed settings/history migrate from `%LOCALAPPDATA%/HardwareLens` to `%LOCALAPPDATA%/ApexSys` by copying only missing known files. Original files and existing ApexSys destinations are preserved. Portable `portable.flag` and `Data/` behavior is unchanged. Internal HardwareLens namespace and legacy snapshot schema identifiers remain for compatibility. The MSI retains its UpgradeCode and uses a new ProductCode for a major upgrade. The selected AS Monogram icon is embedded at ten Windows resolutions.
+
 
 A Windows desktop hardware inspector inspired by the useful parts of Piriform Speccy, with a charcoal and red interface. Independent project; not affiliated with Piriform, CCleaner or Speccy.
 
@@ -12,11 +25,11 @@ Version 0.2.1 fits CPU usage/temperature, GPU usage/temperature, memory usage, t
 
 ## Run
 
-Release downloads contain one **Windows Installer (.msi)** and one **Portable ZIP**. The installer adds Hardware Lens to the Start Menu and Windows Installed Apps; the portable ZIP runs from its extracted folder. Both contain the same self-contained x64 app and dependency notices.
+Release downloads contain one **Windows Installer (.msi)** and one **Portable ZIP**. The installer adds ApexSys to the Start Menu and Windows Installed Apps; the portable ZIP runs from its extracted folder. Both contain the same self-contained x64 app and dependency notices.
 
-Extract the **entire** Windows portable ZIP and run `HardwareLens.exe`. The self-contained x64 distribution includes .NET; no app installer or account is required. Supports Windows 10/11 x64. Windows requests administrator access at launch so CPU, motherboard and other privileged sensors can be read.
+Extract the **entire** Windows portable ZIP and run `ApexSys.exe`. The self-contained x64 distribution includes .NET; no app installer or account is required. Supports Windows 10/11 x64. Windows requests administrator access at launch so CPU, motherboard and other privileged sensors can be read.
 
-CPU temperatures also require the **official signed PawnIO driver**, available from [pawnio.eu](https://pawnio.eu/) ([official release](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0)). Install it once and then restart Hardware Lens. Running as administrator alone is insufficient when this driver is missing. The app detects a missing driver and explains it in the temperature card and Collection notes. Unsupported sensors remain unavailable.
+CPU temperatures also require the **official signed PawnIO driver**, available from [pawnio.eu](https://pawnio.eu/) ([official release](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0)). Install it once and then restart ApexSys. Running as administrator alone is insufficient when this driver is missing. The app detects a missing driver and explains it in the temperature card and Collection notes. Unsupported sensors remain unavailable.
 
 Version 0.1.2 was verified on a Ryzen 7 8700F with PawnIO 2.2.0 and an elevated app: live CPU temperature readings were received and displayed correctly. The driver is installed separately; it is not bundled or silently installed by the app.
 
@@ -28,7 +41,7 @@ Version 0.1.2 was verified on a Ryzen 7 8700F with PawnIO 2.2.0 and an elevated 
 - Sensor page powered by LibreHardwareMonitor: exposed temperatures, clocks, fans, voltages, power, loads and storage readings.
 - Search within each category; search all inventory from Overview. Copy complete device details.
 - Pause/resume live readings, rescan inventory, and Celsius/Fahrenheit display.
-- Export JSON snapshots, text reports and XML reports. Reopen Hardware Lens JSON snapshots in an explicitly frozen view and return to live data.
+- Export JSON snapshots, text reports and XML reports. Reopen ApexSys JSON snapshots in an explicitly frozen view and return to live data.
 - Local data collection: no accounts, telemetry, analytics or remote reporting. Network readings are local interface counters. The Sensor Setup Wizard accesses the network only when you explicitly choose to download the official driver; it verifies the pinned SHA-256 before launching installation.
 - CPU + memory benchmark with progress, cancellation, local history, comparisons against prior matching runs and JSON result export.
 
@@ -36,15 +49,15 @@ Version 0.1.2 was verified on a Ryzen 7 8700F with PawnIO 2.2.0 and an elevated 
 
 Open **Benchmark** in the sidebar and choose **Start benchmark**. A Standard trial takes about 15 seconds plus initialization; the default three-trial run takes about 45 seconds plus warmup. It measures single-thread SHA-256 throughput, SHA-256 throughput across all logical processors, and managed memory-copy throughput with a 32 MiB source buffer and a separate 32 MiB destination buffer. Rates use decimal MB/s and GB/s. SHA-256 uses .NET's platform implementation, including hardware acceleration where supported. Initialization and hash warmup are excluded; elapsed time and bytes processed are recorded. Memory copies are verified for correctness after timing.
 
-These are Hardware Lens version-1 workload measurements; they are not Geekbench/Cinebench scores or raw DRAM bandwidth. Memory-copy throughput includes CPU and cache effects. Close other busy applications and compare similar conditions. The app displays percentage changes only against an earlier run with matching workload version, CPU, usable memory, runtime and worker count. Cancel stops the work without saving a partial result. Live sensor monitoring continues while benchmarking.
+These are ApexSys version-1 workload measurements; they are not Geekbench/Cinebench scores or raw DRAM bandwidth. Memory-copy throughput includes CPU and cache effects. Close other busy applications and compare similar conditions. The app displays percentage changes only against an earlier run with matching workload version, CPU, usable memory, runtime and worker count. Cancel stops the work without saving a partial result. Live sensor monitoring continues while benchmarking.
 
 The last 50 successful results are stored in the active profile: `Data/benchmarks.json` for portable mode or `%LOCALAPPDATA%\HardwareLens\benchmarks.json` for installed mode. Select a run to view it or export its JSON. Existing malformed history is preserved rather than overwritten. Benchmarking is available in live mode; saved hardware snapshots cannot be benchmarked.
 
-Full reports can include **serial numbers, MAC addresses and IP addresses**; privacy-safe exports redact these by default. Review full reports before sharing. Hardware Lens JSON snapshots are its own format; proprietary `.speccy` files are not supported.
+Full reports can include **serial numbers, MAC addresses and IP addresses**; privacy-safe exports redact these by default. Review full reports before sharing. ApexSys JSON snapshots are its own format; proprietary `.speccy` files are not supported.
 
-In v0.3.0, privacy-safe redaction is enabled by default for reports and copied device details. You can choose full reports in Settings. Redaction removes machine names, serials, network addresses and system paths; it marks the report as redacted. Hardware model names and performance readings remain.
+In v0.4.0, privacy-safe redaction is enabled by default for reports and copied device details. You can choose full reports in Settings. Redaction removes machine names, serials, network addresses and system paths; it marks the report as redacted. Hardware model names and performance readings remain.
 
-## Advanced Tools In v0.3.0
+## Advanced Tools In v0.4.0
 
 The **Tools** menu contains **Thermal History**, **CPU Activity**, **Drive Health**, **Battery Health**, **Compare Snapshots**, **Compare Benchmarks**, **Settings**, and **Sensor Setup**.
 

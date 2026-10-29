@@ -17,7 +17,7 @@ jobs:
       - name: Verify live collection, UI and report roundtrips
         shell: pwsh
         run: |
-          $app = Start-Process -FilePath src/HardwareLens/bin/Release/net8.0-windows/HardwareLens.exe -ArgumentList @('--self-test', (Join-Path $PWD 'artifacts/test-output')) -PassThru
+          $app = Start-Process -FilePath src/HardwareLens/bin/Release/net8.0-windows/ApexSys.exe -ArgumentList @('--self-test', (Join-Path $PWD 'artifacts/test-output')) -PassThru
           if (-not $app.WaitForExit(120000)) { $app.Kill(); throw 'Self-test timed out' }
           if ($app.ExitCode -ne 0) { throw "Self-test exited $($app.ExitCode)" }
           $result = Get-Content artifacts/test-output/test-results.json | ConvertFrom-Json

@@ -16,8 +16,8 @@ public sealed class ThermalNotifier : IDisposable
             nint[] large=new nint[1],small=new nint[1];
             if(ExtractIconEx(path,0,large,small,1)>0){ownedIcon=small[0]!=0 ? small[0] : large[0];if(large[0]!=0 && large[0]!=ownedIcon)DestroyIcon(large[0]);}
         }
-        var data=Data();data.Flags=2|4;data.Tip="Hardware Lens";data.Icon=ownedIcon!=0 ? ownedIcon : LoadIcon(0,(nint)32515);Shell_NotifyIcon(0,ref data);
-        data.Flags=0x10;data.InfoTitle="Hardware Lens Thermal Alert";data.Info=$"{alert.Device}: {alert.Temperature:0.#} °C · Limit: {alert.Limit} °C";data.InfoFlags=2;Shell_NotifyIcon(1,ref data);
+        var data=Data();data.Flags=2|4;data.Tip="ApexSys";data.Icon=ownedIcon!=0 ? ownedIcon : LoadIcon(0,(nint)32515);Shell_NotifyIcon(0,ref data);
+        data.Flags=0x10;data.InfoTitle="ApexSys Thermal Alert";data.Info=$"{alert.Device}: {alert.Temperature:0.#} °C · Limit: {alert.Limit} °C";data.InfoFlags=2;Shell_NotifyIcon(1,ref data);
     }
     private NotifyData Data()=>new(){Size=(uint)Marshal.SizeOf<NotifyData>(),Window=handle,Id=1986,Tip="",Info="",InfoTitle=""};
     public void Dispose(){if(handle!=0){var data=Data();Shell_NotifyIcon(2,ref data);handle=0;}if(ownedIcon!=0){DestroyIcon(ownedIcon);ownedIcon=0;}}

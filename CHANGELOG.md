@@ -1,5 +1,14 @@
 # Changes
 
+## 0.4.0
+
+- Rename application, executable, packages and private GitHub repository to ApexSys; apply selected AS Monogram icon.
+- Add isolated deterministic Simulation Lab with 16 SMT gauges, fictional CPU/GPU/DIMM/NVMe inspector, five modeled phases, native Canvas visualization and capped console.
+- Add cancellable simulated stress with latched 93.5 °C cutoff, reduced motion, Obsidian/OLED and optional generated PCM event/fan audio.
+- Add separately labeled CPU/GPU model comparisons, disclosed synthetic percentile method and vendor reference links.
+- Add privacy-safe simulation JSON/diagnostics and separate bounded simulation history; preserve real monitoring, old snapshots and existing profiles.
+- Copy missing legacy installed settings/history to ApexSys without overwriting or deleting either profile; retain MSI upgrade identity.
+
 ## 0.3.0
 
 - Add Sensor Setup Wizard, GPU selection, CPU/GPU temperature history, configurable thermal notifications and logical-processor activity charts.

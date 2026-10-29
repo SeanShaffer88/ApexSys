@@ -17,7 +17,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             try { var folder=AppPaths.ProfileDirectory;Directory.CreateDirectory(folder);File.AppendAllText(Path.Combine(folder,"errors.log"),$"{DateTimeOffset.Now:O}\n{args.Exception}\n"); } catch { }
-            MessageBox.Show("Hardware Lens encountered an error. Details were saved in errors.log in the active profile folder.\n\n"+args.Exception.Message,"Hardware Lens",MessageBoxButton.OK,MessageBoxImage.Error);
+            MessageBox.Show("ApexSys encountered an error. Details were saved in errors.log in the active profile folder.\n\n"+args.Exception.Message,"ApexSys",MessageBoxButton.OK,MessageBoxImage.Error);
             args.Handled=true;
         };
         SelfTest=e.Args.Length>=2 && e.Args[0]=="--self-test";
@@ -160,6 +160,7 @@ public partial class App : Application
             bool badHistoryRejected=false;try{BenchmarkStore.Load(badHistory);}catch(InvalidDataException){badHistoryRejected=true;}
             Check("Malformed benchmark history is rejected",badHistoryRejected);
             await EnhancementChecks(window,folder,Check);
+            SimulationChecks(window,folder,Check);
             window.SelectCategory("Overview");
             window.Width=800;window.Height=600;window.UpdateLayout();
             var root=(FrameworkElement)window.Content;

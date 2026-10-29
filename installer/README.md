@@ -10,4 +10,4 @@ dotnet tool install wix --version 4.0.6 --tool-path ../tools/wix4
 python installer/build_installer.py artifacts/release ../tools/wix4/wix.exe
 ```
 
-The output is one `HardwareLens-<version>-setup-win-x64.msi`. Publish it alongside one `HardwareLens-<version>-portable-win-x64.zip`. Keep checksum values in release notes rather than as a third download. GitHub's automatically generated source archives are managed by GitHub.
+The output is one `ApexSys-<version>-setup-win-x64.msi`. Publish it alongside one `ApexSys-<version>-portable-win-x64.zip`. Keep checksum values in release notes rather than as a third download. GitHub's automatically generated source archives are managed by GitHub.

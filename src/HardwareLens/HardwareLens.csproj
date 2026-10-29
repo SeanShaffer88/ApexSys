@@ -5,7 +5,10 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
+    <AssemblyName>ApexSys</AssemblyName>
+    <Product>ApexSys</Product>
+    <Title>ApexSys</Title>
     <ApplicationIcon>Assets/HardwareLens.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Description>A local Windows hardware inspector inspired by Speccy.</Description>

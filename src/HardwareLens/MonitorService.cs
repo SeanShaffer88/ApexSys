@@ -16,9 +16,9 @@ public sealed class MonitorService : IDisposable
     public string? SensorWarning { get; private set; }
     public List<string> DeviceWarnings { get; }=[];
     public static string? AccessWarning => !PawnIo.IsInstalled
-        ? "CPU temperature requires the PawnIO driver. Install the official signed driver from https://pawnio.eu, then restart Hardware Lens."
+        ? "CPU temperature requires the PawnIO driver. Install the official signed driver from https://pawnio.eu, then restart ApexSys."
         : !new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)
-            ? "CPU temperature requires administrator access. Restart Hardware Lens as administrator."
+            ? "CPU temperature requires administrator access. Restart ApexSys as administrator."
             : null;
     public void Initialize()
     {

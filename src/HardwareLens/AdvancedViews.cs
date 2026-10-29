@@ -160,8 +160,8 @@ public partial class MainWindow
         stack.Children.Add(Text("CPU and motherboard sensors need administrator access and the official signed PawnIO driver. Installation downloads the pinned official 2.2.0 release and verifies its SHA-256 before starting it.",12,"#A4ADBF"));
         var state=Text(monitor.SensorWarning ?? "No Sensor Access Errors Reported",12,"#A4ADBF");state.Margin=new Thickness(0,12,0,12);stack.Children.Add(state);
         var install=new Button {Content=SensorSetup.DriverVersion is null ? "Install Sensor Driver" : "Repair Sensor Driver",HorizontalAlignment=HorizontalAlignment.Left,Background=Brush("#A43242")};
-        install.Click+=async (_,_)=>{install.IsEnabled=false;try{state.Text="Downloading And Verifying Official Driver…";int exit=await SensorSetup.InstallAsync();state.Text=exit==0 ? "Driver Installed · Restart Hardware Lens To Enable Sensors" : "Driver Installer Exited With Code "+exit;}catch(Exception ex){state.Text=ex.Message;}finally{install.IsEnabled=true;}};stack.Children.Add(install);
-        var restart=new Button {Content="Restart Hardware Lens",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,10,0,0)};restart.Click+=(_,_)=>{try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!){UseShellExecute=true,Verb="runas"});Close();}catch(Exception ex){state.Text=ex.Message;}};stack.Children.Add(restart);
+        install.Click+=async (_,_)=>{install.IsEnabled=false;try{state.Text="Downloading And Verifying Official Driver…";int exit=await SensorSetup.InstallAsync();state.Text=exit==0 ? "Driver Installed · Restart ApexSys To Enable Sensors" : "Driver Installer Exited With Code "+exit;}catch(Exception ex){state.Text=ex.Message;}finally{install.IsEnabled=true;}};stack.Children.Add(install);
+        var restart=new Button {Content="Restart ApexSys",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,10,0,0)};restart.Click+=(_,_)=>{try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!){UseShellExecute=true,Verb="runas"});Close();}catch(Exception ex){state.Text=ex.Message;}};stack.Children.Add(restart);
         foreach(string warning in monitor.DeviceWarnings.Take(8))stack.Children.Add(Text(warning,11,"#A4ADBF"));Body.Children.Add(Panel(stack));
     }
     private void RenderSnapshotComparison()
@@ -169,7 +169,7 @@ public partial class MainWindow
         var actions=new WrapPanel {Margin=new Thickness(0,0,0,12)};
         void Choose(string label,bool baseline)
         {
-            var button=new Button {Content=label,Margin=new Thickness(0,0,8,0)};button.Click+=(_,_)=>{var dialog=new OpenFileDialog {Filter="Hardware Lens Snapshot (*.json)|*.json"};if(dialog.ShowDialog(this)!=true)return;try{var data=Reports.Load(dialog.FileName);if(baseline)comparisonBaseline=data;else comparisonTarget=data;Render();}catch(Exception ex){StatusLabel.Text=ex.Message;}};actions.Children.Add(button);
+            var button=new Button {Content=label,Margin=new Thickness(0,0,8,0)};button.Click+=(_,_)=>{var dialog=new OpenFileDialog {Filter="ApexSys Snapshot (*.json)|*.json"};if(dialog.ShowDialog(this)!=true)return;try{var data=Reports.Load(dialog.FileName);if(baseline)comparisonBaseline=data;else comparisonTarget=data;Render();}catch(Exception ex){StatusLabel.Text=ex.Message;}};actions.Children.Add(button);
         }
         Choose("Open Baseline",true);Choose("Open Comparison",false);var current=new Button {Content="Compare With Current"};current.Click+=(_,_)=>{comparisonTarget=ReportSnapshot();Render();};actions.Children.Add(current);Body.Children.Add(actions);
         if(comparisonBaseline is null || comparisonTarget is null){Body.Children.Add(Panel(Text("Choose A Baseline And A Comparison Snapshot",15)));return;}

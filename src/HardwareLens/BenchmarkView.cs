@@ -63,7 +63,7 @@ public partial class MainWindow
             var export=new Button {Content="Export Result JSON",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,18,0,0)};
             export.Click+=(_,_)=>
             {
-                var dialog=new SaveFileDialog {Filter="Benchmark result (*.json)|*.json",FileName=$"HardwareLens-Benchmark-{result.CompletedAt:yyyyMMdd-HHmmss}.json"};
+                var dialog=new SaveFileDialog {Filter="Benchmark result (*.json)|*.json",FileName=$"ApexSys-Benchmark-{result.CompletedAt:yyyyMMdd-HHmmss}.json"};
                 if(dialog.ShowDialog(this)!=true)return;
                 try { File.WriteAllText(dialog.FileName,JsonSerializer.Serialize(result,Reports.JsonOptions));StatusLabel.Text="Benchmark result saved."; }
                 catch(Exception e) when(e is IOException or UnauthorizedAccessException) { StatusLabel.Text="Could not export result: "+e.Message; }
