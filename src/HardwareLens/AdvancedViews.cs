@@ -85,11 +85,16 @@ public partial class MainWindow
     }
     private void RenderUsage()
     {
-        var stack=new StackPanel();stack.Children.Add(Text("CPU / Memory Activity History",16));var legend=new StackPanel {Orientation=Orientation.Horizontal};foreach(var item in new[]{("CPU",UiPalette.CpuBrush,false),("Memory",UiPalette.MemoryBrush,true)}){var line=new System.Windows.Shapes.Line {X1=0,X2=22,Y1=4,Y2=4,Width=24,Height=8,Stroke=item.Item2,StrokeThickness=2};if(item.Item3)line.StrokeDashArray=new System.Windows.Media.DoubleCollection([4,3]);legend.Children.Add(line);legend.Children.Add(Text(item.Item1+" · ",12));}stack.Children.Add(legend);chart.Height=320;stack.Children.Add(chart);stack.Children.Add(Text("Actual provider samples · CPU solid dark crimson / memory dashed silver · up to the last 60 samples.",12));Body.Children.Add(Panel(stack));
+        var stack=new StackPanel();stack.Children.Add(Text("CPU / Memory Activity History",16));var legend=new StackPanel {Orientation=Orientation.Horizontal};foreach(var item in new[]{("CPU",UiPalette.CpuBrush,false),("Memory",UiPalette.MemoryBrush,true)}){var line=new System.Windows.Shapes.Line {X1=0,X2=22,Y1=4,Y2=4,Width=24,Height=8,Stroke=item.Item2,StrokeThickness=2};if(item.Item3)line.StrokeDashArray=new System.Windows.Media.DoubleCollection([4,3]);legend.Children.Add(line);legend.Children.Add(Text(item.Item1+" · ",12));}stack.Children.Add(legend);var selected=new System.Windows.Controls.Primitives.UniformGrid {Columns=3};foreach(string metric in settings.OverviewCards){var item=new StackPanel();item.Children.Add(Text(metric,12));item.Children.Add(Text(UsageMetric(metric),11));selected.Children.Add(item);}stack.Children.Add(selected);chart.Height=260;stack.Children.Add(chart);stack.Children.Add(Text("Actual provider samples · CPU solid dark crimson / memory dashed silver · up to the last 60 samples.",12));Body.Children.Add(Panel(stack));
+    }
+    private string UsageMetric(string metric)
+    {
+        var sample=Current?.Sample;if(sample is null)return "Unavailable";
+        return metric switch {"CPU"=>$"{sample.CpuPercent:0.#}% usage","GPU"=>GpuMetrics.Select(Current!,settings.SelectedGpu)?.Usage is float load ? $"{load:0.#}% usage" : "Unavailable","Memory"=>$"{sample.MemoryPercent:0.#}% used","Network"=>$"↓ {Inventory.Bytes((ulong)Math.Max(0,sample.ReceiveBytesPerSecond))}/s · ↑ {Inventory.Bytes((ulong)Math.Max(0,sample.SendBytesPerSecond))}/s","Storage"=>sample.SystemDriveFree is ulong free ? Inventory.Bytes(free)+" free" : "Unavailable","VRAM"=>sample.Sensors.FirstOrDefault(s=>s.Hardware==GpuMetrics.Select(Current!,settings.SelectedGpu)?.Name && s.Name=="GPU Memory Used") is {Value:float value} sensor ? $"{value:0.0} {sensor.Unit}" : "Unavailable",_=>"Unavailable"};
     }
     private void RenderSettings()
     {
-        var stack=new StackPanel();stack.Children.Add(Text("Overview Cards",16));stack.Children.Add(Text("Choose up to three cards. Use Up / Down to change their order.",11,"#A4ADBF"));
+        var stack=new StackPanel();stack.Children.Add(Text("Usage Metrics",16));stack.Children.Add(Text("Choose up to three Usage metrics. Use Up / Down to change their order; the four-column hardware overview remains fixed.",11,"#A4ADBF"));
         var cards=new ListBox {Background=Brush("#08080A"),Foreground=Brush("#FFFFFF"),BorderBrush=Brush("#343C4B"),Height=88,Margin=new Thickness(0,8,0,8)};
         foreach(string card in settings.OverviewCards)cards.Items.Add(card);cards.SelectedIndex=0;stack.Children.Add(cards);
         var cardActions=new WrapPanel();var available=Picker(UserSettings.CardOptions.Cast<object>());available.Margin=new Thickness(0,0,8,0);cardActions.Children.Add(available);

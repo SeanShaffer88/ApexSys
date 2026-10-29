@@ -17,9 +17,19 @@ jobs:
       - name: Verify live collection, UI and report roundtrips
         shell: pwsh
         run: |
+          Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public static class DisplayEvidence { [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index); [DllImport("user32.dll")] public static extern uint GetDpiForSystem(); }'
+          Write-Output "Native display: $([DisplayEvidence]::GetSystemMetrics(0))x$([DisplayEvidence]::GetSystemMetrics(1)), DPI $([DisplayEvidence]::GetDpiForSystem())"
           $app = Start-Process -FilePath src/HardwareLens/bin/Release/net8.0-windows/ApexSys.exe -ArgumentList @('--self-test', (Join-Path $PWD 'artifacts/test-output')) -PassThru
           if (-not $app.WaitForExit(120000)) { $app.Kill(); throw 'Self-test timed out' }
+          if (Test-Path artifacts/test-output/test-results.json) { Get-Content artifacts/test-output/test-results.json -Raw | Write-Output }
           if ($app.ExitCode -ne 0) { throw "Self-test exited $($app.ExitCode)" }
           $result = Get-Content artifacts/test-output/test-results.json | ConvertFrom-Json
           if (-not $result.passed) { throw 'Self-test failed' }
           Write-Output "$($result.checks.Count) checks passed"
+      - name: Preserve precise test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-diagnostics
+          path: artifacts/test-output/test-results.json
+          if-no-files-found: ignore

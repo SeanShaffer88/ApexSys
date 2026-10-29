@@ -50,6 +50,18 @@ public static class Inventory
             ("CurrentRefreshRate","Refresh rate","hz"), ("VideoModeDescription","Display mode","")));
         var storage = Query("Win32_DiskDrive", ("Model","Model",""), ("Size","Capacity","bytes"), ("InterfaceType","Interface reported by Windows",""),
             ("MediaType","Media type",""), ("FirmwareRevision","Firmware",""), ("SerialNumber","Serial number",""), ("Partitions","Partitions",""), ("Status","Windows device status",""));
+        string? systemDiskModel=null;string? systemRoot=Path.GetPathRoot(Environment.SystemDirectory);
+        try
+        {
+            using var logical=new System.Management.ManagementObject($"Win32_LogicalDisk.DeviceID='{systemRoot?.TrimEnd('\\')}'");
+            using var partitions=logical.GetRelated("Win32_DiskPartition");
+            foreach(System.Management.ManagementObject partition in partitions)
+            {
+                using(partition){using var disks=partition.GetRelated("Win32_DiskDrive");foreach(System.Management.ManagementObject disk in disks){using(disk){systemDiskModel=disk["Model"]?.ToString();if(!string.IsNullOrWhiteSpace(systemDiskModel))break;}}}
+                if(!string.IsNullOrWhiteSpace(systemDiskModel))break;
+            }
+        }
+        catch(Exception e) when(e is System.Management.ManagementException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException){s.Warnings.Add("System-volume physical disk mapping unavailable: "+e.Message);}
         foreach (var drive in DriveInfo.GetDrives())
         {
             try
@@ -57,6 +69,7 @@ public static class Inventory
                 if (!drive.IsReady || drive.DriveType != DriveType.Fixed) continue;
                 storage.Add(new Device($"Volume {drive.Name}", [new("Volume", drive.Name), new("Label", drive.VolumeLabel), new("File system", drive.DriveFormat),
                     new("Capacity", Bytes((ulong)drive.TotalSize)), new("Free", Bytes((ulong)drive.AvailableFreeSpace)), new("Used", Bytes((ulong)(drive.TotalSize-drive.AvailableFreeSpace)))]));
+                if(drive.Name.Equals(systemRoot,StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(systemDiskModel))storage[^1].Details.Add(new("Backing physical disk model",systemDiskModel));
             }
             catch (IOException e) { s.Warnings.Add($"{drive.Name}: {e.Message}"); }
             catch (UnauthorizedAccessException e) { s.Warnings.Add($"{drive.Name}: {e.Message}"); }

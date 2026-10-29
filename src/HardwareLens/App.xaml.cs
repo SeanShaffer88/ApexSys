@@ -54,17 +54,17 @@ public partial class App : Application
             Check("CPU sample after warmup",s.Sample?.CpuPercent is >=0 and <=100);
             Check("Invalid zero temperature readings excluded",s.Sample!.Sensors.Where(x=>x.Type=="Temperature").All(x=>x.Value is >0 and <=150));
             Check("Dark window palette",window.Background is SolidColorBrush {Color: var bg} && bg==Colors.Black);
-            Check("Fixed normal window",window.Width==1240 && window.Height==720);
+            Check("Fixed normal window",window.Width==1240 && window.Height==720 && window.WindowState==WindowState.Normal);
             Check("Custom caption and resize chrome",window.WindowStyle==WindowStyle.None && System.Windows.Shell.WindowChrome.GetWindowChrome(window)?.CaptionHeight==32 && window.ResizeMode==ResizeMode.CanResize);
             var minimize=(Button)window.FindName("MinimizeButton");
             var maximize=(Button)window.FindName("MaximizeButton");
-            minimize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
+            minimize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));for(int wait=0;wait<40 && window.WindowState!=WindowState.Minimized;wait++)await Task.Delay(50);
             Check("Caption minimize button",window.WindowState==WindowState.Minimized);
-            SystemCommands.RestoreWindow(window);await Task.Delay(200);
-            maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
-            Check("Caption maximize button",window.WindowState==WindowState.Maximized);
+            SystemCommands.RestoreWindow(window);for(int wait=0;wait<40 && window.WindowState!=WindowState.Normal;wait++)await Task.Delay(50);
+            maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));for(int wait=0;wait<40 && window.WindowState!=WindowState.Maximized;wait++)await Task.Delay(50);
+            Check("Caption maximize button (state="+window.WindowState+")",window.WindowState==WindowState.Maximized);
             Check("Maximized caption changes to restore",maximize.ToolTip?.ToString()=="Restore");
-            maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(200);
+            maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));for(int wait=0;wait<40 && window.WindowState!=WindowState.Normal;wait++)await Task.Delay(50);
             Check("Caption restore button",window.WindowState==WindowState.Normal && Math.Abs(window.Width-1240)<2 && Math.Abs(window.Height-720)<2);
             foreach(var c in Inventory.Names) { window.SelectCategory(c);window.UpdateLayout(); }
             Check("All thirteen navigation views render",true);

@@ -166,6 +166,7 @@ public sealed class SimulationChart : FrameworkElement
     public Func<SimulationTelemetry,double> First { get; set; }=p=>p.CpuTemperature;
     public Func<SimulationTelemetry,double> Second { get; set; }=p=>p.GpuTemperature;
     public string Unit { get; set; }="°C";
+    public string TimeAxisLabel { get; set; }="Modeled Time (s)";
     public double Maximum { get; set; }=110;
     public bool ShowFirst { get; set; }=true;
     public bool ShowSecond { get; set; }=true;
@@ -174,7 +175,7 @@ public sealed class SimulationChart : FrameworkElement
     {
         double left=38,right=Math.Max(50,ActualWidth-8),top=8,bottom=Math.Max(20,ActualHeight-22);var white=Brushes.White;
         void Label(string text,double x,double y)=>dc.DrawText(new FormattedText(text,System.Globalization.CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),11,white,VisualTreeHelper.GetDpi(this).PixelsPerDip),new Point(x,y));
-        for(int i=0;i<3;i++){double y=top+(bottom-top)*i/2;dc.DrawLine(new Pen(Brushes.DimGray,0.5),new Point(left,y),new Point(right,y));Label((Maximum*(2-i)/2).ToString("0"),0,y-5);}Label(Unit,0,bottom+6);Label("Modeled time (s)",Math.Max(left,(left+right)/2-40),bottom+5);
+        for(int i=0;i<3;i++){double y=top+(bottom-top)*i/2;dc.DrawLine(new Pen(Brushes.DimGray,0.5),new Point(left,y),new Point(right,y));Label((Maximum*(2-i)/2).ToString("0"),0,y-5);}Label(Unit,0,bottom+6);Label(TimeAxisLabel,Math.Max(left,(left+right)/2-40),bottom+5);
         if(Data.Count<2){Label("Run a modeled benchmark / stress to collect telemetry",left+3,top+15);return;}
         var end=Data[^1].Time;var start=Data[0].Time;double span=(end-start).TotalSeconds;Label("−"+span.ToString("0.0"),left,bottom+5);Label("0",right-8,bottom+5);
         void Series(Func<SimulationTelemetry,double> selector,Brush brush,bool dashed){var points=Data.Where(p=>double.IsFinite(selector(p))).Select(p=>new Point(TimePosition(p.Time,start,end,left,right),bottom-(bottom-top)*Math.Clamp(selector(p)/Maximum,0,1))).ToArray();if(points.Length<2)return;var geometry=new StreamGeometry();using(var context=geometry.Open()){context.BeginFigure(points[0],false,false);context.PolyLineTo(points.Skip(1).ToArray(),true,false);}geometry.Freeze();var pen=new Pen(brush,1.6);if(dashed)pen.DashStyle=new DashStyle([5d,3d],0);dc.DrawGeometry(null,pen,geometry);}

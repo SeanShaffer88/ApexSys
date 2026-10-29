@@ -47,10 +47,10 @@ public partial class App
         var settings=new UserSettings();settings.Save();AppPaths.SetPortable(true);
         check("Portable profile switches to an isolated beside-app data directory",AppPaths.Portable && AppPaths.ProfileDirectory.EndsWith("Portable") && File.Exists(Path.Combine(AppPaths.ProfileDirectory,"settings.json")));
         AppPaths.SetPortable(false);check("Switching profiles preserves the original settings",!AppPaths.Portable && UserSettings.Load().OverviewCards.SequenceEqual(new[]{"CPU","GPU","Memory"}));
-        window.Configure(new UserSettings {OverviewCards=["VRAM","Network","Storage"]},false);window.SelectCategory("Overview");window.UpdateLayout();
-        check("Configurable overview supports VRAM, network and storage without scrolling",FindText(window,"VRAM") && FindText(window,"Storage") && window.OverviewFitsViewport);
-        window.Configure(new UserSettings {OverviewCards=["Memory","CPU","GPU"]},false);window.UpdateLayout();
-        check("Overview card order can be changed",FindText(window,"Memory") && window.OverviewFitsViewport);
+        window.Configure(new UserSettings {OverviewCards=["VRAM","Network","Storage"]},false);window.SelectCategory("Usage");window.UpdateLayout();
+        check("Configurable Usage metrics support VRAM, network and storage without scrolling",FindText(window,"VRAM") && FindText(window,"Storage") && window.BodyFits);
+        window.Configure(new UserSettings {OverviewCards=["Memory","CPU","GPU"]},false);window.SelectCategory("Usage");window.UpdateLayout();
+        check("Usage metric order can be changed",FindText(window,"Memory") && window.BodyFits);
         window.Configure(new UserSettings(),false);
         window.SelectCategory("Sensors");window.UpdateLayout();int rebuilds=window.SensorVisualRebuilds;
         var changed=sample with {Sensors=sample.Sensors.Select((s,i)=>i==0 ? s with {Value=42.123f} : s).ToList()};window.UpdateSensorView(changed);window.UpdateLayout();
