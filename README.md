@@ -1,5 +1,11 @@
 # ApexSys
 
+## 0.6.1 Alpha · Temperature Units And Installer Upgrade
+
+The header now exposes a labeled **Fahrenheit (°F)** switch. Checked uses Fahrenheit, unchecked uses Celsius; the current-unit tooltip explains both states. Tab to the switch and press Space to change it. The crimson checked state, check glyph, and Windows accessibility state make the choice visible. The preference persists across restarts. Live, measured benchmark, and modeled simulation temperature displays follow the preference. Raw provider readings, benchmark/model exports, simulation cutoff physics, and thermal-alert thresholds remain in Celsius; only display conversion changes. The simulation console is explicitly labeled as a canonical Celsius model log.
+
+The 0.6.1 MSI uses the established UpgradeCode and a new ProductCode for a Windows Installer major upgrade. Its build locates the existing WiX UI 4.0.6 extension deterministically, including isolated Git worktrees; `WIX_UI_EXTENSION` may specify the existing DLL explicitly. It never installs dependencies automatically. This remains an unsigned alpha development artifact, with no tag or release.
+
 ## Development Dashboard Update
 
 The live Overview now uses the charcoal and crimson dashboard concept: four real CPU usage, CPU temperature, usable-memory and selected-GPU cards; timestamped CPU/GPU temperature history; resource usage; memory attention; and the three most recent actual session events. The AS monogram and native WPF implementation remain. Grouped Hardware, Telemetry, Benchmarks, and Reports And Tools menus retain access to every inventory and advanced view. Simulation Lab retains its separate instrument console and permanent modeled-data labeling.

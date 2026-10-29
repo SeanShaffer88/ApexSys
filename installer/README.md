@@ -11,3 +11,5 @@ python installer/build_installer.py artifacts/release ../tools/wix4/wix.exe
 ```
 
 The output is one `ApexSys-<version>-setup-win-x64.msi`. Publish it alongside one `ApexSys-<version>-portable-win-x64.zip`. Keep checksum values in release notes rather than as a third download. GitHub's automatically generated source archives are managed by GitHub.
+
+When the WiX UI extension is already installed outside the current checkout, set `WIX_UI_EXTENSION` to its existing `WixToolset.UI.wixext.dll`. The builder also checks the checkout and shared Git checkout `.wix/extensions/WixToolset.UI.wixext/4.0.6/wixext4/` directories. It fails with a precise message instead of silently downloading a package.
