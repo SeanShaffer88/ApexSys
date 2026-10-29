@@ -12,6 +12,8 @@ Version 0.2.1 fits CPU usage/temperature, GPU usage/temperature, memory usage, t
 
 ## Run
 
+Release downloads contain one **Windows Installer (.msi)** and one **Portable ZIP**. The installer adds Hardware Lens to the Start Menu and Windows Installed Apps; the portable ZIP runs from its extracted folder. Both contain the same self-contained x64 app and dependency notices.
+
 Extract the **entire** Windows portable ZIP and run `HardwareLens.exe`. The self-contained x64 distribution includes .NET; no app installer or account is required. Supports Windows 10/11 x64. Windows requests administrator access at launch so CPU, motherboard and other privileged sensors can be read.
 
 CPU temperatures also require the **official signed PawnIO driver**, available from [pawnio.eu](https://pawnio.eu/) ([official release](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0)). Install it once and then restart Hardware Lens. Running as administrator alone is insufficient when this driver is missing. The app detects a missing driver and explains it in the temperature card and Collection notes. Unsupported sensors remain unavailable.
