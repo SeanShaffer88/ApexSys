@@ -5,8 +5,8 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.6.2</Version>
-    <InformationalVersion>0.6.2-alpha</InformationalVersion>
+    <Version>0.6.3</Version>
+    <InformationalVersion>0.6.3-alpha</InformationalVersion>
     <AssemblyName>ApexSys</AssemblyName>
     <Product>ApexSys</Product>
     <Title>ApexSys</Title>

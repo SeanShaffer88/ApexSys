@@ -45,14 +45,14 @@ public partial class MainWindow
     private readonly DashboardEvents dashboardEvents=new();
     private readonly List<(TextBlock Time,TextBlock Event,TextBlock Source,TextBlock Status)> dashboardEventRows=[];
     private DashboardTemperatureChart? dashboardChart;
-    private TextBlock? dashboardMode,dashboardAttention,dashboardAttentionDetail,dashboardSubtitle,dashboardCadence;
+    private TextBlock? dashboardAttention,dashboardAttentionDetail,dashboardCadence;
     private Button? dashboardAttentionButton;
     private PagedComboBox? dashboardRange;
     private int dashboardRangeSeconds=60;
     public IReadOnlyList<DashboardEvent> RecentDashboardEvents=>dashboardEvents.Entries;
     public IReadOnlyList<(DateTimeOffset Time,double? Cpu,double? Gpu)> DashboardPoints=>dashboardChart?.Points ?? [];
     public string[] DashboardMetricKeys=>dashboardCards.Keys.ToArray();
-    public string DashboardMode=>dashboardMode?.Text??"";
+    public string DashboardMode=>IsSnapshot ? "Saved Snapshot · Frozen" : paused ? "Monitoring Paused" : "Live Monitoring";
     public string DashboardAttentionText=>(dashboardAttention?.Text??"")+" "+(dashboardAttentionDetail?.Text??"");
     private static Border DashboardPanel(UIElement child)=>new(){Background=Brush("#191B20"),BorderBrush=Brush("#2C3039"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(8),Padding=new Thickness(14),Child=child};
     private void AddDashboardEvent(string message,string source,string status)
@@ -90,11 +90,8 @@ public partial class MainWindow
     {
         dashboardCards.Clear();dashboardResources.Clear();dashboardEventRows.Clear();overviewTiles.Clear();
         dashboardFrame=new Grid {Height=Math.Max(300,ContentHost.ActualHeight)};
-        foreach(var height in new[]{GridLength.Auto,new GridLength(8),new GridLength(112),new GridLength(8),new GridLength(1,GridUnitType.Star)})dashboardFrame.RowDefinitions.Add(new(){Height=height});
-        var heading=new Grid {Margin=new Thickness(0,0,0,7)};heading.ColumnDefinitions.Add(new());heading.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
-        var title=new StackPanel();title.Children.Add(Text("System Overview",24));dashboardSubtitle=BoundedText("",12);dashboardSubtitle.Foreground=Brush("#BBC0CB");title.Children.Add(dashboardSubtitle);heading.Children.Add(title);
-        dashboardMode=Text("",11);var badge=new Border {BorderBrush=Brush("#8D2638"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(5),Padding=new Thickness(10,5,10,5),VerticalAlignment=VerticalAlignment.Center,Child=dashboardMode};Grid.SetColumn(badge,1);heading.Children.Add(badge);dashboardFrame.Children.Add(heading);
-        var cards=new UniformGrid {Columns=4};Grid.SetRow(cards,2);int index=0;
+        foreach(var height in new[]{new GridLength(112),new GridLength(8),new GridLength(1,GridUnitType.Star)})dashboardFrame.RowDefinitions.Add(new(){Height=height});
+        var cards=new UniformGrid {Columns=4};Grid.SetRow(cards,0);int index=0;
         foreach(var key in new[]{"CPU","CPU Temperature","Memory","GPU"})
         {
             var stack=new Grid();foreach(var height in new[]{new GridLength(20),new GridLength(33),new GridLength(23),new GridLength(8)})stack.RowDefinitions.Add(new(){Height=height});
@@ -104,7 +101,7 @@ public partial class MainWindow
             var bar=new ProgressBar {Height=5,Maximum=100,Foreground=UiPalette.CpuBrush,Background=Brush("#30343D")};Grid.SetRow(bar,3);stack.Children.Add(bar);
             var panel=DashboardPanel(stack);panel.Padding=new Thickness(13,10,13,10);panel.Margin=new Thickness(index++==0 ? 0 : 4,0,index==4 ? 0 : 4,0);cards.Children.Add(MetricTile(key,panel));dashboardCards[key]=(value,hint,bar);
         }dashboardFrame.Children.Add(cards);
-        var lower=new Grid();lower.ColumnDefinitions.Add(new(){Width=new GridLength(70,GridUnitType.Star)});lower.ColumnDefinitions.Add(new(){Width=new GridLength(8)});lower.ColumnDefinitions.Add(new(){Width=new GridLength(30,GridUnitType.Star)});Grid.SetRow(lower,4);dashboardFrame.Children.Add(lower);
+        var lower=new Grid();lower.ColumnDefinitions.Add(new(){Width=new GridLength(70,GridUnitType.Star)});lower.ColumnDefinitions.Add(new(){Width=new GridLength(8)});lower.ColumnDefinitions.Add(new(){Width=new GridLength(30,GridUnitType.Star)});Grid.SetRow(lower,2);dashboardFrame.Children.Add(lower);
         var left=new Grid();left.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});left.RowDefinitions.Add(new(){Height=new GridLength(8)});left.RowDefinitions.Add(new(){Height=new GridLength(140)});lower.Children.Add(left);
         var history=new Grid();history.RowDefinitions.Add(new(){Height=new GridLength(32)});history.RowDefinitions.Add(new());history.RowDefinitions.Add(new(){Height=new GridLength(20)});
         var historyHeading=new DockPanel();dashboardRange=new PagedComboBox {MinWidth=140,Width=140,Padding=new Thickness(8,3,8,3),Margin=new Thickness(4,0,0,0)};foreach(string label in new[]{"Last 60 Seconds","Last 5 Minutes","Retained History"})dashboardRange.Items.Add(label);dashboardRange.SelectedIndex=dashboardRangeSeconds==60 ? 0 : dashboardRangeSeconds==300 ? 1 : 2;System.Windows.Automation.AutomationProperties.SetName(dashboardRange,"Temperature History Range");dashboardRange.SelectionChanged+=(_,_)=>{dashboardRangeSeconds=dashboardRange.SelectedIndex==0 ? 60 : dashboardRange.SelectedIndex==1 ? 300 : int.MaxValue;UpdateDashboardOverview();};DockPanel.SetDock(dashboardRange,Dock.Right);historyHeading.Children.Add(dashboardRange);historyHeading.Children.Add(Text("Temperature History",17));history.Children.Add(historyHeading);
@@ -138,8 +135,6 @@ public partial class MainWindow
         Card("Memory",memory.HasValue ? $"{sample!.MemoryUsed/1073741824d:0.0} / {sample.MemoryTotal/1073741824d:0.0} GB" : "Unavailable",F(memory,"% In Use"),memory);
         Card("GPU",F(gpuLoad,"%"),(gpu?.Name??First("Graphics"))+" · "+F(ConvertTemperature(gpu?.Temperature),unit,"0.#")+" · "+F(DashboardReadings.GpuPower(sample,gpu?.Name)," W"),gpuLoad);
         foreach(var (key,value) in new[]{("CPU",cpu),("GPU",gpuLoad),("Memory",memory),("System Drive",storage)}){var fields=dashboardResources[key];fields.Value.Text=F(value,"%");fields.Bar.Value=value??0;fields.Bar.Visibility=value.HasValue ? Visibility.Visible : Visibility.Hidden;}
-        dashboardMode!.Text=IsSnapshot ? "Saved Snapshot · Frozen" : paused ? "Monitoring Paused" : "Live Monitoring";
-        dashboardSubtitle!.Text=(Current?.Machine??"")+" · "+First("Operating system");dashboardSubtitle.ToolTip=dashboardSubtitle.Text;
         bool high=memory>=80,missing=point?.CpuTemperature is null || gpu?.Temperature is null;
         dashboardAttention!.Text=memory is null ? "Memory Reading Is Unavailable" : high ? "Memory Usage Is Elevated" : missing ? "Some Sensors Are Unavailable" : "No Resource Alerts";dashboardAttention.Foreground=Brush(memory is null || high || missing ? "#E4B956" : "#CFD2DC");
         dashboardAttentionDetail!.Text=memory is null ? "A Valid Memory Total And Used Reading Are Required." : high ? $"{sample!.MemoryUsed/1073741824d:0.0} GB Of {sample.MemoryTotal/1073741824d:0.0} GB In Use" : missing ? "Hardware And Permissions Determine Sensor Availability." : "Memory Usage Is Below 80%.";

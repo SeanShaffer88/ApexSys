@@ -208,9 +208,21 @@ public partial class MainWindow : Window
     private double DisplayTemperatureValue(double celsius)=>fahrenheit ? celsius*1.8+32 : celsius;
     private string TemperatureUnit=>fahrenheit ? "°F" : "°C";
     private void ToggleUnits(object sender,RoutedEventArgs e) { fahrenheit=!fahrenheit;settings.Fahrenheit=fahrenheit;try{settings.Save();}catch(Exception ex){StatusLabel.Text=ex.Message;}SynchronizeTemperatureSwitch();Render(); }
+    private void RestoreSourceStatus()
+    {
+        UpdatePollingInterval();PauseButton.Content=paused ? "Resume" : "Pause";
+        if(snapshot is not null)
+        {
+            MachineLabel.Text="Saved Snapshot · "+snapshot.Machine;LiveLabel.Text="● Saved Snapshot";
+            StatusLabel.Text=$"Viewing Saved Data · Frozen Snapshot · Captured {snapshot.CapturedAt:g}";return;
+        }
+        MachineLabel.Text="Live Monitoring · "+(live?.Machine??Environment.MachineName);
+        LiveLabel.Text=paused ? "● Paused" : $"● Live · {timer.Interval.TotalSeconds:0} Sec";
+        StatusLabel.Text=paused ? "Live Monitoring Paused · Readings Frozen" : live?.Sample is { } sample ? $"Live Monitoring · Latest Reading {sample.Time:HH:mm:ss}" : "Live Monitoring · Waiting For Readings";
+    }
     private void TogglePause(object sender,RoutedEventArgs e)
     {
-        paused=!paused;AddDashboardEvent(paused ? "Monitoring Paused" : "Monitoring Resumed","Manual",paused ? "Paused" : "Active");PauseButton.Content=paused ? "Resume" : "Pause";LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";
+        paused=!paused;AddDashboardEvent(paused ? "Monitoring Paused" : "Monitoring Resumed","Manual",paused ? "Paused" : "Active");RestoreSourceStatus();
     }
     private async void Rescan(object sender,RoutedEventArgs e)
     {
@@ -240,12 +252,12 @@ public partial class MainWindow : Window
     public void LoadSnapshot(string path)
     {
         var data=Reports.Load(path);AddDashboardEvent("Snapshot Opened","Snapshot","Frozen");snapshot=data;chart.Clear();LiveButton.Visibility=Visibility.Visible;PauseButton.IsEnabled=false;RefreshButton.IsEnabled=false;ExportButton.IsEnabled=true;
-        MachineLabel.Text=$"{data.Machine} / Saved Snapshot";LiveLabel.Text="●  SNAPSHOT";StatusLabel.Text="Viewing saved data. Live monitoring resumes when you return to live.";Render();
+        RestoreSourceStatus();Render();
     }
     private async void ReturnLive(object sender,RoutedEventArgs e)
     {
-        snapshot=null;AddDashboardEvent("Returned To Live","Sensors","Active");chart.Clear();LiveButton.Visibility=Visibility.Collapsed;PauseButton.IsEnabled=true;RefreshButton.IsEnabled=live is not null;MachineLabel.Text=$"{Environment.MachineName.ToUpperInvariant()} / System Information";
-        LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";StatusLabel.Text="Live Monitoring resumed.";Render();await Poll();
+        snapshot=null;AddDashboardEvent("Returned To Live","Sensors",paused ? "Paused" : "Active");chart.Clear();LiveButton.Visibility=Visibility.Collapsed;PauseButton.IsEnabled=true;RefreshButton.IsEnabled=live is not null;MachineLabel.Text=$"{Environment.MachineName.ToUpperInvariant()} / System Information";
+        RestoreSourceStatus();Render();await Poll();
     }
     internal List<string> CollectionNotes()
     {

@@ -1,5 +1,11 @@
 # ApexSys
 
+## 0.6.3 Alpha · Overview Cleanup And Monitoring Status
+
+Overview starts directly with its four metric cards. The duplicate in-page System Overview title, machine/OS subline, and source badge are removed; the main application header, navigation, and footer remain.
+
+Leaving Simulation immediately restores the actual live, paused, or frozen-snapshot status before the next sensor poll. Returning from a snapshot while paused keeps the paused status and records a paused event. New simulation sessions clear the prior session's temporary notice. These are display/state corrections; sensor samples and simulation physics are unchanged.
+
 ## 0.6.2 Alpha · Hardware Health And Frozen Snapshot Corrections
 
 Drive Health and Battery Health now retain separate, latest collection warnings. Refresh replaces and deduplicates warnings, and a rescan rejects stale asynchronous results. Live reports and Notes include the union of current health warnings; frozen snapshots use only the warnings saved in that file. Sensor Setup under a frozen snapshot shows a Return To Live action instead of current-host prerequisites.
