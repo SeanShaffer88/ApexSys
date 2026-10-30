@@ -39,13 +39,13 @@ public partial class MainWindow
     public void EnterSimulation()
     {
         if(benchmarkRunning){StatusLabel.Text="Cancel the real benchmark before entering Simulation.";return;}
-        simulation ??=new();category="Simulation Lab";timer.Stop();simulationTimer.Start();Render();
+        simulationNotice="";noticeExpires=DateTime.MinValue;simulation ??=new();category="Simulation Lab";timer.Stop();simulationTimer.Start();Render();
     }
     public void ExitSimulation()
     {
-        simulationTimer.Stop();simulation?.Dispose();simulation=null;RestoreLiveNavigation();simulationAudio.Stop();simulationCanvas=null;simulationGauges.Clear();simulationCharts.Clear();simulationLabels.Clear();
+        simulationTimer.Stop();simulation?.Dispose();simulation=null;simulationNotice="";noticeExpires=DateTime.MinValue;RestoreLiveNavigation();simulationAudio.Stop();simulationCanvas=null;simulationGauges.Clear();simulationCharts.Clear();simulationLabels.Clear();
         SimulationBanner.Visibility=Visibility.Collapsed;category="Overview";MachineLabel.Text=Current?.Machine.ToUpperInvariant()+" / System Information";OpenButton.IsEnabled=true;ExportButton.IsEnabled=Current is not null;LiveButton.Visibility=IsSnapshot ? Visibility.Visible : Visibility.Collapsed;
-        if(!closing)timer.Start();Render();
+        RestoreSourceStatus();if(!closing)timer.Start();Render();
     }
     public void SelectSimulationTab(string tab){if(!SimulationTabs.Contains(tab))throw new ArgumentException("Unknown simulation tab.");simulationTab=tab;ResetSharedPaging();RenderSimulation();}
     private void RenderSimulation()

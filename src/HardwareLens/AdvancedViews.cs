@@ -14,7 +14,18 @@ public partial class MainWindow
     private readonly Dictionary<string,HistoryChart> coreCharts=[];
     private readonly Dictionary<string,TextBlock> sensorValueLabels=[];
     private readonly Dictionary<string,Category> healthCache=[];
-    private readonly List<string> healthWarnings=[];
+    private readonly Dictionary<string,List<string>> healthWarningsByCategory=[];
+    private readonly Dictionary<string,int> healthRequests=[];
+    private int healthGeneration,healthRequestSequence;
+    private IEnumerable<string> HealthWarnings=>healthWarningsByCategory.Values.SelectMany(w=>w).Distinct(StringComparer.Ordinal);
+    internal IReadOnlyList<string> CategoryHealthWarnings(string requested)=>healthWarningsByCategory.TryGetValue(requested,out var warnings) ? warnings : [];
+    internal void ApplyHealthResult(Category result,IEnumerable<string> warnings)
+    {
+        if(result.Name is not ("Drive Health" or "Battery Health"))throw new ArgumentException("Unknown health category.");
+        healthCache[result.Name]=result;healthWarningsByCategory[result.Name]=warnings.Where(w=>!string.IsNullOrWhiteSpace(w)).Distinct(StringComparer.Ordinal).ToList();
+    }
+    internal Category? CachedHealth(string requested)=>healthCache.GetValueOrDefault(requested);
+    internal void ClearHealthResults(){healthGeneration++;healthRequests.Clear();healthCache.Clear();healthWarningsByCategory.Clear();}
     private readonly ThermalAlerts thermalAlerts=new();
     private readonly ThermalNotifier thermalNotifier=new();
     private Snapshot? comparisonBaseline,comparisonTarget;
@@ -29,7 +40,7 @@ public partial class MainWindow
     public Snapshot ReportSnapshot()
     {
         var source=Current ?? throw new InvalidOperationException("No hardware data is available.");
-        return new Snapshot {CapturedAt=source.CapturedAt,Machine=source.Machine,Sample=source.Sample,IsRedacted=source.IsRedacted,Categories=source.Categories.Concat(snapshot is null ? healthCache.Values.Where(c=>c.Devices.Count>0) : []).ToList(),Warnings=source.Warnings.Concat(snapshot is null ? healthWarnings : []).Distinct().ToList()};
+        return new Snapshot {CapturedAt=source.CapturedAt,Machine=source.Machine,Sample=source.Sample,IsRedacted=source.IsRedacted,Categories=source.Categories.Concat(snapshot is null ? healthCache.Values.Where(c=>c.Devices.Count>0) : []).ToList(),Warnings=source.Warnings.Concat(snapshot is null ? HealthWarnings : []).Distinct().ToList()};
     }
     public void Configure(UserSettings updated,bool persist=true)
     {
@@ -69,6 +80,11 @@ public partial class MainWindow
     private List<ThermalPoint> TraceSince(DateTimeOffset since)=>telemetrySamples.Where(s=>s.Time>=since).Select(s=>Telemetry.Point(new Snapshot {Categories=live?.Categories ?? [],Sample=s},settings.SelectedGpu)).ToList();
     private void RenderAdvanced()
     {
+        if(IsSnapshot && category=="Sensor Setup")
+        {
+            Body.Children.Add(Panel(Text("Sensor Setup Is Available In Live Monitoring",16)));
+            Body.Children.Add(ShellButton("Return To Live",()=>ReturnLive(this,new RoutedEventArgs())));return;
+        }
         PageSubtitle.Text=category switch {"Settings"=>"Choose your metrics, alerts, privacy and profile location.","Sensor Setup"=>"Check the sensor driver and administrator access.","Thermal History"=>"CPU and selected GPU temperatures · last 600 samples.","CPU Activity"=>"Individual logical-processor activity · last 60 samples.",_=>"Advanced local hardware tools."};
         if(snapshot is not null && category is "Drive Health" or "Battery Health" or "Thermal History" or "CPU Activity") {Body.Children.Add(Panel(Text("Return To Live To Monitor This Computer",15)));return;}
         switch(category)
@@ -144,16 +160,26 @@ public partial class MainWindow
     private void RenderHealth()
     {
         if(!healthCache.TryGetValue(category,out var data)){string requested=category;healthCache[requested]=new(requested,[]);Body.Children.Add(Panel(Text("Reading Hardware Health…",15)));_=LoadHealthAsync(requested);return;}
+        var warnings=CategoryHealthWarnings(category);
         var actions=new WrapPanel();foreach(string section in new[]{"Summary","Components","Warnings"}){string selected=section;var button=ShellButton(section,()=>{healthSection=selected;ResetSharedPaging();Render();});actions.Children.Add(button);}actions.Children.Add(ShellButton("Refresh Health Data",()=>{healthCache.Remove(category);Render();}));Body.Children.Add(actions);
+        if(healthRequests.ContainsKey(category) && data.Devices.Count==0){Body.Children.Add(Panel(Text("Reading Hardware Health…",15)));return;}
+        if(category=="Battery Health" && data.Devices.Count==0 && healthSection!="Warnings")
+        {
+            Body.Children.Add(Text(warnings.Count==0 ? "No Battery Reported By Windows" : "Battery Information Unavailable",16));
+            Body.Children.Add(Text(warnings.Count==0 ? "Windows Reported No Battery Components. Desktops Commonly Have No Battery." : "The Provider Could Not Supply Battery Information. Open Warnings For Collection Details.",12));
+            Body.Children.Add(Text($"{warnings.Count} Collection Warnings",12));return;
+        }
         if(healthSection=="Components" && data.Devices.Count>0){RenderDetails([data]);return;}
-        if(healthSection=="Warnings"){Body.Children.Add(Text($"Collection Warnings · {healthWarnings.Count} total",15));foreach(string warning in healthWarnings)Body.Children.Add(Text(warning,12));if(healthWarnings.Count==0)Body.Children.Add(Text("No health collection warnings."));return;}
-        Body.Children.Add(Text($"{category} · {data.Devices.Count} provider components · {healthWarnings.Count} warnings",16));
+        if(healthSection=="Warnings"){Body.Children.Add(Text($"Collection Warnings · {warnings.Count} total",15));foreach(string warning in warnings)Body.Children.Add(Text(warning,12));if(warnings.Count==0)Body.Children.Add(Text("No health collection warnings."));return;}
+        Body.Children.Add(Text($"{category} · {data.Devices.Count} provider components · {warnings.Count} warnings",16));
         Body.Children.Add(Text(category=="Drive Health" ? "Provider health and vendor S.M.A.R.T. attributes depend on device support. Raw values are vendor-specific; unsupported counters remain unavailable. Open Components for all properties or Warnings for the complete paged log." : "Capacity health is full-charge capacity divided by design capacity. Battery firmware may not report every counter. Open Components for all properties or Warnings for the complete log.",12));
     }
     private async Task LoadHealthAsync(string requested)
     {
+        int generation=healthGeneration,request=++healthRequestSequence;healthRequests[requested]=request;
         var warnings=new List<string>();var result=await Task.Run(()=>requested=="Drive Health" ? HardwareHealth.Drives(warnings) : HardwareHealth.Batteries(warnings));
-        if(closing)return;healthCache[requested]=result;healthWarnings.AddRange(warnings);if(category==requested)Render();
+        if(closing || generation!=healthGeneration || !healthRequests.TryGetValue(requested,out int currentRequest) || currentRequest!=request)return;
+        healthRequests.Remove(requested);ApplyHealthResult(result,warnings);if(category==requested)Render();
     }
     private void RenderSensorSetup()
     {
