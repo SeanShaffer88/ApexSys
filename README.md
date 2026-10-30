@@ -1,5 +1,13 @@
 # ApexSys
 
+## 0.6.2 Alpha · Hardware Health And Frozen Snapshot Corrections
+
+Drive Health and Battery Health now retain separate, latest collection warnings. Refresh replaces and deduplicates warnings, and a rescan rejects stale asynchronous results. Live reports and Notes include the union of current health warnings; frozen snapshots use only the warnings saved in that file. Sensor Setup under a frozen snapshot shows a Return To Live action instead of current-host prerequisites.
+
+A successful battery query with no components says **No Battery Reported By Windows**. A failed empty query says **Battery Information Unavailable** and points to its collection warnings. These labels distinguish a desktop without a reported battery from a provider failure.
+
+The native self-test now covers real drive/battery collection and Sensor Setup content, isolated Settings Save/reload, property search and long Details, exact owned modal cancellation for Open/Export/Compare dialogs, and warning/provenance regressions. `--feature-audit <output-folder>` runs these focused checks with an isolated test profile; `--self-test <output-folder>` includes them in the complete suite. Neither writes the normal user profile. No driver installation/download or real stress workload is part of these checks.
+
 ## 0.6.1 Alpha · Temperature Units And Installer Upgrade
 
 The header now exposes a labeled **Fahrenheit (°F)** switch. Checked uses Fahrenheit, unchecked uses Celsius; the current-unit tooltip explains both states. Tab to the switch and press Space to change it. The crimson checked state, check glyph, and Windows accessibility state make the choice visible. The preference persists across restarts. Live, measured benchmark, and modeled simulation temperature displays follow the preference. Raw provider readings, benchmark/model exports, simulation cutoff physics, and thermal-alert thresholds remain in Celsius; only display conversion changes. The simulation console is explicitly labeled as a canonical Celsius model log.

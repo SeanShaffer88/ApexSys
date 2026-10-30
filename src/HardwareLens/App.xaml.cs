@@ -20,14 +20,14 @@ public partial class App : Application
             MessageBox.Show("ApexSys encountered an error. Details were saved in errors.log in the active profile folder.\n\n"+args.Exception.Message,"ApexSys",MessageBoxButton.OK,MessageBoxImage.Error);
             args.Handled=true;
         };
-        SelfTest=e.Args.Length>=2 && e.Args[0]=="--self-test";
+        SelfTest=e.Args.Length>=2 && (e.Args[0] is "--self-test" or "--feature-audit");
         if(SelfTest)AppPaths.TestRoot=Path.Combine(Path.GetFullPath(e.Args[1]),"Profile");
         var window=new MainWindow();MainWindow=window;
-        if(e.Args.Length>=2 && e.Args[0]=="--self-test")
+        if(SelfTest)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             string folder=Path.GetFullPath(e.Args[1]);
-            window.Loaded+=async (_,_)=>await RunSelfTest(window,folder,e.Args.Contains("--require-cpu-temperature"));
+            window.Loaded+=async (_,_)=>{if(e.Args[0]=="--feature-audit")await RunFeatureAuditOnly(window,folder);else await RunSelfTest(window,folder,e.Args.Contains("--require-cpu-temperature"));};
         }
         window.Show();
     }
@@ -163,6 +163,7 @@ public partial class App : Application
             SimulationChecks(window,folder,Check);
             await FixedShellChecks(window,folder,Check);
             await DashboardChecks(window,folder,Check);
+            await FeatureAuditChecks(window,folder,Check);
             window.SelectCategory("Overview");
             window.WindowState=WindowState.Normal;window.ApplyWindowModeLayout();window.UpdateLayout();
             var root=(FrameworkElement)window.Content;

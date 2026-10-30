@@ -216,7 +216,7 @@ public partial class MainWindow : Window
     {
         if(scanning || busy || snapshot is not null) return;
         scanning=true;RefreshButton.IsEnabled=false;StatusLabel.Text="Rescanning hardware…";
-        try { healthCache.Clear();live=await Task.Run(Inventory.Capture);if(closing)return;Render();StatusLabel.Text="Hardware inventory refreshed."; }
+        try { ClearHealthResults();live=await Task.Run(Inventory.Capture);if(closing)return;Render();StatusLabel.Text="Hardware inventory refreshed."; }
         catch(Exception ex) { StatusLabel.Text="Rescan failed: "+ex.Message; }
         finally { scanning=false;RefreshButton.IsEnabled=true;if(closing)monitor.Dispose(); }
         await Poll();
@@ -247,11 +247,16 @@ public partial class MainWindow : Window
         snapshot=null;AddDashboardEvent("Returned To Live","Sensors","Active");chart.Clear();LiveButton.Visibility=Visibility.Collapsed;PauseButton.IsEnabled=true;RefreshButton.IsEnabled=live is not null;MachineLabel.Text=$"{Environment.MachineName.ToUpperInvariant()} / System Information";
         LiveLabel.Text=paused ? "●  PAUSED" : "●  LIVE · 2 SEC";StatusLabel.Text="Live Monitoring resumed.";Render();await Poll();
     }
+    internal List<string> CollectionNotes()
+    {
+        IEnumerable<string> notes=Current?.Warnings??[];
+        if(snapshot is null)notes=notes.Concat(HealthWarnings).Concat(monitor.DeviceWarnings).Concat(monitor.SensorWarning is null ? [] : [monitor.SensorWarning]);
+        return notes.Distinct(StringComparer.Ordinal).ToList();
+    }
     private void ShowDiagnostics(object sender,RoutedEventArgs e)
     {
         if(IsSimulation){ShowPagedText("Modeled Diagnostics",simulation!.DiagnosticsText());return;}
-        var notes=(Current?.Warnings ?? []).Concat(healthWarnings).Concat(monitor.DeviceWarnings).Distinct().ToList();
-        if(monitor.SensorWarning is not null && snapshot is null && !notes.Contains(monitor.SensorWarning))notes.Add(monitor.SensorWarning);
+        var notes=CollectionNotes();
         ShowPagedText("Collection Notes",notes.Count>0 ? string.Join("\n\n",notes) : "No collection errors were reported.\n\nHardware and Windows permissions determine which sensors are available. Windows device status is not a full S.M.A.R.T. health assessment.\n\nApexSys is an independent app inspired by Speccy; it is not affiliated with Piriform or CCleaner.");
     }
 }
