@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Paged selectors move keyboard focus to the first entry only after the popup's entries have loaded. Previously a focus request issued too early was silently dropped, which could leave F4 or Page Up/Down without a focused entry on a busy machine.
+- Native keyboard self-tests (paged picker F4/Tab/Space and Temperature History Range F4/Space) wait for each keystroke's effect instead of fixed 15–150 ms delays, confirm the test window holds the foreground before sending input, and report the foreground window and the step reached when they fail. This addresses the unexplained installed-run F4 failure from the 0.6.3 audit; its original cause was never recorded, so the fix targets the timing and foreground assumptions that could produce it.
+
 ## 0.6.0 Alpha
 
 - Replace the sidebar in both live and simulation modes with a compact shared black console, integrated hardware columns, full-width 16-meter topology, status cells and thermal/profile areas.

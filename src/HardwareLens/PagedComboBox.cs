@@ -15,7 +15,15 @@ public sealed class PagedComboBox : ComboBox
     public IEnumerable<int> VisibleIndices=>Enumerable.Range(page*ItemsPerPage,Math.Min(ItemsPerPage,Math.Max(0,Items.Count-page*ItemsPerPage)));
     public void SetPage(int value){page=Math.Clamp(value,0,PageCount-1);if(popup.IsOpen){BuildPopup();FocusFirstItem();}}
     public PagedComboBox(){Style=(Style)Application.Current.FindResource(typeof(ComboBox));Unloaded+=(_,_)=>popup.IsOpen=false;popup.Opened+=(_,_)=>FocusFirstItem();MaxWidth=900;HorizontalAlignment=HorizontalAlignment.Left;}
-    private void FocusFirstItem()=>Dispatcher.BeginInvoke(()=>{if(popup.Child is Border {Child:StackPanel stack} && stack.Children.OfType<Button>().FirstOrDefault() is { } first)Keyboard.Focus(first);});
+    // Keyboard.Focus silently fails on a button whose popup content has not loaded yet, which left F4 and paging
+    // without a focused item on busy machines; wait for the item to load, then focus it at input priority.
+    private void FocusFirstItem()
+    {
+        if(popup.Child is not Border {Child:StackPanel stack} || stack.Children.OfType<Button>().FirstOrDefault() is not { } first)return;
+        void FocusWhenReady()=>Dispatcher.BeginInvoke(()=>{if(popup.IsOpen && first.IsLoaded)Keyboard.Focus(first);},System.Windows.Threading.DispatcherPriority.Input);
+        if(first.IsLoaded){FocusWhenReady();return;}
+        RoutedEventHandler? loaded=null;loaded=(_,_)=>{first.Loaded-=loaded;FocusWhenReady();};first.Loaded+=loaded;
+    }
     protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e){if(!popup.IsOpen){ShowPicker();e.Handled=true;return;}base.OnPreviewMouseLeftButtonDown(e);}
     protected override void OnPreviewKeyDown(KeyEventArgs e){if(e.Key is Key.Space or Key.F4 || e.Key==Key.Down && Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)){ShowPicker();e.Handled=true;return;}base.OnPreviewKeyDown(e);}
     protected override void OnDropDownOpened(System.EventArgs e){IsDropDownOpen=false;ShowPicker();}
