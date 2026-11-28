@@ -47,10 +47,27 @@ public static class Reports
         };
         File.WriteAllText(path, content, new UTF8Encoding(false));
     }
-    public static Snapshot Load(string path)
+    public static Snapshot Load(string path) => Load(path, requireExplicitHeader: false);
+
+    public static Snapshot Load(string path, bool requireExplicitHeader)
     {
         if (new FileInfo(path).Length > 20 * 1024 * 1024) throw new InvalidDataException("Snapshot exceeds the 20 MB limit.");
-        var data = JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(path), JsonOptions);
+        var content = File.ReadAllText(path);
+        Snapshot? data;
+        if (requireExplicitHeader)
+        {
+            using var document = JsonDocument.Parse(content);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object ||
+                new[] { "Application", "SchemaVersion", "Machine", "CapturedAt", "Categories", "Warnings" }
+                    .Any(name => !root.TryGetProperty(name, out _)))
+                throw new InvalidDataException("Missing ApexSys snapshot fields.");
+            data = root.Deserialize<Snapshot>(JsonOptions);
+        }
+        else
+        {
+            data = JsonSerializer.Deserialize<Snapshot>(content, JsonOptions);
+        }
         if (data is null || string.IsNullOrWhiteSpace(data.Machine) || data.Application != "Hardware Lens" || data.SchemaVersion != 1 || data.Categories is null || data.Warnings is null ||
             data.Categories.Any(c => c is null || c.Name is null || c.Devices is null || c.Devices.Any(d => d is null || d.Name is null || d.Details is null || d.Details.Any(p => p is null || p.Name is null || p.Value is null))) ||
             data.Sample is { Sensors: null } || data.Sample?.Sensors.Any(s => s is null || s.Name is null || s.Hardware is null || s.Type is null || s.Unit is null) == true)

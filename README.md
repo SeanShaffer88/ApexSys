@@ -153,6 +153,25 @@ dotnet publish src/HardwareLens/HardwareLens.csproj -c Release -r win-x64 --self
 
 Run verification from an administrator PowerShell. The self-test runs real hardware collection, validates memory/CPU readings, renders all thirteen views, exercises search, pause, units, snapshot freezing and return to live, and verifies report roundtrips and malformed-file rejection. It operates the custom window controls, checks minimum-size layout, verifies GPU sensor selection, and exercises real benchmark workloads, cancellation, history and comparisons. Hosted CI uses short benchmark stages. Add `--require-cpu-temperature` to require a real CPU temperature and use full five-second benchmark stages on compatible hardware. Test histories stay in the specified output folder, separate from your normal run history. The test writes JSON results, reports and UI PNGs; these include local hardware information and should not be committed.
 
+## Command line for local automation
+
+Build the separate console app with the .NET 8 SDK. It shares the desktop app's report, snapshot comparison and simulation code, but does not open the desktop app, read live hardware, require elevation, change settings, or start any actual workload. It does not download vendor references or save simulation history.
+
+```powershell
+dotnet build src/ApexSys.Cli/ApexSys.Cli.csproj -c Release
+$cli = 'src/ApexSys.Cli/bin/Release/net8.0/ApexSys.Cli.dll'
+dotnet $cli snapshot 'C:\Reports\saved.json'
+dotnet $cli compare 'C:\Reportsefore.json' 'C:\Reportsfter.json'
+dotnet $cli report 'C:\Reports\saved.json'
+dotnet $cli simulate 4201
+dotnet $cli simulate-cutoff
+pwsh -File tests/Test-Cli.ps1 -CliDll $cli
+```
+
+- `snapshot` validates a saved ApexSys JSON snapshot and summarizes inventory and sensor counts. `compare` and `report` use the app's built-in privacy filter. These commands do not modify their input files. Inventory can still contain sensitive information the filter does not recognize; review results before sharing.
+- `simulate` runs all five modeled phases. The default seed is 4201. `simulate-cutoff` demonstrates the modeled heat cutoff; neither command measures the host's hardware.
+- Successful commands produce one JSON object on standard output: `{"schemaVersion":1,"ok":true,"result":...}`. Errors produce JSON on standard error with exit 1 for a failed operation or 2 for invalid arguments. `--help` prints usage text.
+
 ## Dependencies and license
 
 App source: MIT. LibreHardwareMonitorLib: MPL 2.0 and its bundled third-party notices. System.Management: MIT. See `THIRD-PARTY-NOTICES.md` and the package licenses. This release is unsigned.
