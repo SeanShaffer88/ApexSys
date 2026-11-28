@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>12.0</LangVersion>
+    <AssemblyName>ApexSys.Cli</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Compile the same model and report sources without loading the desktop app or sensors. -->
+    <Compile Include="../HardwareLens/Models.cs" Link="Core/Models.cs" />
+    <Compile Include="../HardwareLens/PrivacyAndDiff.cs" Link="Core/PrivacyAndDiff.cs" />
+    <Compile Include="../HardwareLens/SimulationEngine.cs" Link="Core/SimulationEngine.cs" />
+    <Compile Include="../HardwareLens/ProfileSettings.cs" Link="Core/ProfileSettings.cs" />
+  </ItemGroup>
+</Project>
