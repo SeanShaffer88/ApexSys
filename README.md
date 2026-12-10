@@ -2,64 +2,28 @@
 
 See your PC’s hardware and available sensor readings in a Windows dashboard.
 
+**On this page:** [Start here](#start-here) · [Guide](#help-and-reference)
+
+## Start here
+
 The published download is **0.4.0 alpha** for Windows x64. Later 0.6.x notes below describe unreleased work. Some CPU readings need a separate driver.
 
 [Download and release notes](https://github.com/SeanShaffer88/ApexSys/releases/tag/v0.4.0)
 
+## Run
+
+Release downloads contain one **Windows Installer (.msi)** and one **Portable ZIP**. The installer adds ApexSys to the Start Menu and Windows Installed Apps; the portable ZIP runs from its extracted folder. Both contain the same self-contained x64 app and dependency notices.
+
+Extract the **entire** Windows portable ZIP and run `ApexSys.exe`. The self-contained x64 distribution includes .NET; no app installer or account is required. Supports Windows 10/11 x64. Windows requests administrator access at launch so CPU, motherboard and other privileged sensors can be read.
+
+CPU temperatures also require the **official signed PawnIO driver**, available from [pawnio.eu](https://pawnio.eu/) ([official release](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0)). Install it once and then restart ApexSys. Running as administrator alone is insufficient when this driver is missing. The app detects a missing driver and explains it in the temperature card and Collection notes. Unsupported sensors remain unavailable.
+
+Version 0.1.2 was verified on a Ryzen 7 8700F with PawnIO 2.2.0 and an elevated app: live CPU temperature readings were received and displayed correctly. The driver is installed separately; it is not bundled or silently installed by the app.
+
+## Help and reference
+
 <details>
-<summary>Full guide and reference</summary>
-
-## 0.6.3 Alpha · Overview Cleanup And Monitoring Status
-
-Overview starts directly with its four metric cards. The duplicate in-page System Overview title, machine/OS subline, and source badge are removed; the main application header, navigation, and footer remain.
-
-Leaving Simulation immediately restores the actual live, paused, or frozen-snapshot status before the next sensor poll. Returning from a snapshot while paused keeps the paused status and records a paused event. New simulation sessions clear the prior session's temporary notice. These are display/state corrections; sensor samples and simulation physics are unchanged.
-
-## 0.6.2 Alpha · Hardware Health And Frozen Snapshot Corrections
-
-Drive Health and Battery Health now retain separate, latest collection warnings. Refresh replaces and deduplicates warnings, and a rescan rejects stale asynchronous results. Live reports and Notes include the union of current health warnings; frozen snapshots use only the warnings saved in that file. Sensor Setup under a frozen snapshot shows a Return To Live action instead of current-host prerequisites.
-
-A successful battery query with no components says **No Battery Reported By Windows**. A failed empty query says **Battery Information Unavailable** and points to its collection warnings. These labels distinguish a desktop without a reported battery from a provider failure.
-
-The native self-test now covers real drive/battery collection and Sensor Setup content, isolated Settings Save/reload, property search and long Details, exact owned modal cancellation for Open/Export/Compare dialogs, and warning/provenance regressions. `--feature-audit <output-folder>` runs these focused checks with an isolated test profile; `--self-test <output-folder>` includes them in the complete suite. Neither writes the normal user profile. No driver installation/download or real stress workload is part of these checks.
-
-## 0.6.1 Alpha · Temperature Units And Installer Upgrade
-
-The header now exposes a labeled **Fahrenheit (°F)** switch. Checked uses Fahrenheit, unchecked uses Celsius; the current-unit tooltip explains both states. Tab to the switch and press Space to change it. The crimson checked state, check glyph, and Windows accessibility state make the choice visible. The preference persists across restarts. Live, measured benchmark, and modeled simulation temperature displays follow the preference. Raw provider readings, benchmark/model exports, simulation cutoff physics, and thermal-alert thresholds remain in Celsius; only display conversion changes. The simulation console is explicitly labeled as a canonical Celsius model log.
-
-The 0.6.1 MSI uses the established UpgradeCode and a new ProductCode for a Windows Installer major upgrade. Its build locates the existing WiX UI 4.0.6 extension deterministically, including isolated Git worktrees; `WIX_UI_EXTENSION` may specify the existing DLL explicitly. It never installs dependencies automatically. This remains an unsigned alpha development artifact, with no tag or release.
-
-## Development Dashboard Update
-
-The live Overview now uses the charcoal and crimson dashboard concept: four real CPU usage, CPU temperature, usable-memory and selected-GPU cards; timestamped CPU/GPU temperature history; resource usage; memory attention; and the three most recent actual session events. The AS monogram and native WPF implementation remain. Grouped Hardware, Telemetry, Benchmarks, and Reports And Tools menus retain access to every inventory and advanced view. Simulation Lab retains its separate instrument console and permanent modeled-data labeling.
-
-History ranges cover the last 60 seconds, five minutes, or all retained samples (at most 600). CPU temperature peaks come from that selected history. GPU history stays attached to the currently selected adapter and leaves gaps when its sensors are absent. Missing or invalid readings say Unavailable and do not become zero-valued measurements. Frozen snapshots use only their captured reading, never the host's live history. Celsius/Fahrenheit applies to both the cards and chart. Refresh labels reflect the existing active/inactive/minimized 2/5/15-second polling policy and fixed polling settings.
-
-Attention highlights usable memory at or above 80% and links to actual memory details. Missing thermal sensors link to Sensor Setup. This local dashboard message does not imply an OS notification or manufacturer thermal limit. Recent Events records actual monitoring, pause/resume, snapshot actions, successful report saves, and memory threshold transitions; it is session-only and bounded to 30 entries, with three shown. Snapshot views show an explicit frozen-reading entry. No accounts, telemetry, new dependencies, driver installation, or synthetic live readings are added.
-
-The fixed 1240 × 720 normal window and maximize/restore behavior remain. This is an unsigned alpha development build; no tag or release is created.
-
-## 0.6.0 Alpha · Monolithic Desktop Console
-
-Both Live Monitoring (the startup default) and Simulation now share a full-width black instrument-console shell: AS Monogram, compact telemetry/header controls, two horizontal navigation rows, integrated hardware columns, one row of up to 16 vertical processor meters, status cells and thermal/system-profile sections. Near-black surfaces, deeper crimson and white text replace the earlier floating-card/sidebar layout. The actual CPU/memory usage history remains available under **Usage**, with its solid crimson CPU / dashed silver memory legend.
-
-The normal outer window is fixed at **1240 × 720 DIPs**. Minimize, maximize, restore, caption double-click and Windows Up remain available; manual edge/corner and system sizing are blocked. Maximization reflows Grid regions without scaling fonts or skewing content. The minimum supported logical work area is 1240 × 720; smaller work areas start maximized with a clear minimum-display notice instead of a clipped dashboard. DPI/display changes re-evaluate this policy. The tested host has a 1920 × 1040 work area at 96 DPI; no broader small-display support is claimed.
-
-Views use complete bounded pagination, component/property selection and measured text pages instead of body scrollbars. Sensor pages contain at most 16 readings; component/property pages show ranges and totals; history/result selectors expose all entries through eight-item popups with F4, Tab, Space/Enter, Escape and Page Up/Down support. Complete health/device warnings are accessible through Warnings and paged Notes. Long values have tooltips and a fixed paged detail viewer. Provider data is shown as reported, or Unavailable; live SMT pairing and PSU capacity are never inferred. Simulation keeps its permanent modeled label and separate state/history/exports.
-
-These are unsigned local development artifacts only. No 0.6.0 tag or release is created; the existing 0.4.0 release remains unchanged. MSI upgrade metadata is verified, but installation over an older version is not tested.
-
-## 0.5.0 Alpha · Native Telemetry Suite
-
-Development artifacts only: no 0.5.0 tag or GitHub release is published. The existing 0.4.0 release is preserved. This version adapts the supplied telemetry-suite reference into native WPF using the selected AS Monogram, Subtle Layers, dark charcoal, deep red accents and white text. It does not embed or execute React/TSX.
-
-Simulation Lab now has seven pages: System Overview, CPU Inspector, GPU & Graphics, Memory & Storage, Telemetry, Benchmarks and Stress. The coherent fictional 8-core/16-thread profile supplies structured usage, thermals, clocks, power, RAM, cooling and illustrative PSU load, plus expanded CPU cache, GPU, DIMM, NVMe, motherboard and OS profile details. Unsupported reference claims and fake host verification are omitted. Live monitoring remains the default and simulation stays isolated.
-
-Model/schema 2 adds timestamped telemetry at a declared 120 ms logical cadence, retaining at most 30 modeled seconds. Four native charts show CPU temperature, GPU temperature, CPU/GPU power and clocks, with units, elapsed-time axes and solid crimson/dashed silver series. Logical time and deterministic indices are independent of frame speed. Stress now heats by 0.12 °C per logical tick, warns at 85 °C and latches at exactly 93.5 °C.
-
-Five phase results produce CPU (60% IPC + 40% memory), GPU (50% rays + 50% raster), memory and storage indices. Composite weights are CPU 35%, GPU 35%, memory 20%, storage 10%. All/CPU/GPU/Memory filters control comparative bars based on explicitly invented coefficients. No measured baseline or population percentile is claimed. Benchmarks show checklist, phase/overall progress, bounded console, illustrative scene and peak/duration summary; the separate Stress page provides start/abort/reset and current/peak metrics.
-
-Copy Diagnostics Text uses the Windows clipboard and includes only modeled mode/profile/telemetry/results/methodology. JSON exports and separate simulation history remain compatible with older schema-one runs; missing new historical fields stay zero rather than being fabricated. No hardware benchmark, driver, DX12 verification, disk workload or network call is introduced by simulation.
+<summary>Usage and troubleshooting</summary>
 
 ## Simulation Lab · 0.4.0
 
@@ -83,16 +47,6 @@ Version 0.2.3 uses a deeper crimson accent palette and consistent eight-pixel ga
 Version 0.1.1 adds a compact 900 × 680 default window and a custom dark title bar with minimize, maximize/restore and close. Drag the title bar to move the window, double-click it to maximize/restore, and drag window edges to resize. Windows keyboard shortcuts and snapping remain available. The minimum window size is 800 × 600.
 
 Version 0.2.1 fits CPU usage/temperature, GPU usage/temperature, memory usage, the complete six-row hardware summary, activity history and network throughput in the overview without scrolling, including at 800 × 600. Longer device names keep a single line and expose their full text in a tooltip; detail links open the corresponding category. The activity chart adapts to the available window height. Search results and detail pages retain scrolling.
-
-## Run
-
-Release downloads contain one **Windows Installer (.msi)** and one **Portable ZIP**. The installer adds ApexSys to the Start Menu and Windows Installed Apps; the portable ZIP runs from its extracted folder. Both contain the same self-contained x64 app and dependency notices.
-
-Extract the **entire** Windows portable ZIP and run `ApexSys.exe`. The self-contained x64 distribution includes .NET; no app installer or account is required. Supports Windows 10/11 x64. Windows requests administrator access at launch so CPU, motherboard and other privileged sensors can be read.
-
-CPU temperatures also require the **official signed PawnIO driver**, available from [pawnio.eu](https://pawnio.eu/) ([official release](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0)). Install it once and then restart ApexSys. Running as administrator alone is insufficient when this driver is missing. The app detects a missing driver and explains it in the temperature card and Collection notes. Unsupported sensors remain unavailable.
-
-Version 0.1.2 was verified on a Ryzen 7 8700F with PawnIO 2.2.0 and an elevated app: live CPU temperature readings were received and displayed correctly. The driver is installed separately; it is not bundled or silently installed by the app.
 
 ## Features
 
@@ -149,6 +103,72 @@ Inventory comes from Windows WMI and networking APIs; sensor readings come from 
 
 Windows disk `Status` is a device status, **not a comprehensive S.M.A.R.T. health test**. WMI graphics memory is intentionally not displayed because its legacy 32-bit field misreports large modern VRAM capacities; compatible GPU sensors may expose dedicated memory instead. Drive Health adds exposed ATA S.M.A.R.T. tables and Windows reliability counters, subject to provider support. Proprietary `.speccy` import, public snapshot hosting, update services and proprietary Speccy internals are not implemented.
 
+## Dependencies and license
+
+App source: MIT. LibreHardwareMonitorLib: MPL 2.0 and its bundled third-party notices. System.Management: MIT. See `THIRD-PARTY-NOTICES.md` and the package licenses. This release is unsigned.
+
+</details>
+
+<details>
+<summary>Versions and roadmap</summary>
+
+## 0.6.3 Alpha · Overview Cleanup And Monitoring Status
+
+Overview starts directly with its four metric cards. The duplicate in-page System Overview title, machine/OS subline, and source badge are removed; the main application header, navigation, and footer remain.
+
+Leaving Simulation immediately restores the actual live, paused, or frozen-snapshot status before the next sensor poll. Returning from a snapshot while paused keeps the paused status and records a paused event. New simulation sessions clear the prior session's temporary notice. These are display/state corrections; sensor samples and simulation physics are unchanged.
+
+## 0.6.2 Alpha · Hardware Health And Frozen Snapshot Corrections
+
+Drive Health and Battery Health now retain separate, latest collection warnings. Refresh replaces and deduplicates warnings, and a rescan rejects stale asynchronous results. Live reports and Notes include the union of current health warnings; frozen snapshots use only the warnings saved in that file. Sensor Setup under a frozen snapshot shows a Return To Live action instead of current-host prerequisites.
+
+A successful battery query with no components says **No Battery Reported By Windows**. A failed empty query says **Battery Information Unavailable** and points to its collection warnings. These labels distinguish a desktop without a reported battery from a provider failure.
+
+The native self-test now covers real drive/battery collection and Sensor Setup content, isolated Settings Save/reload, property search and long Details, exact owned modal cancellation for Open/Export/Compare dialogs, and warning/provenance regressions. `--feature-audit <output-folder>` runs these focused checks with an isolated test profile; `--self-test <output-folder>` includes them in the complete suite. Neither writes the normal user profile. No driver installation/download or real stress workload is part of these checks.
+
+## 0.6.1 Alpha · Temperature Units And Installer Upgrade
+
+The header now exposes a labeled **Fahrenheit (°F)** switch. Checked uses Fahrenheit, unchecked uses Celsius; the current-unit tooltip explains both states. Tab to the switch and press Space to change it. The crimson checked state, check glyph, and Windows accessibility state make the choice visible. The preference persists across restarts. Live, measured benchmark, and modeled simulation temperature displays follow the preference. Raw provider readings, benchmark/model exports, simulation cutoff physics, and thermal-alert thresholds remain in Celsius; only display conversion changes. The simulation console is explicitly labeled as a canonical Celsius model log.
+
+The 0.6.1 MSI uses the established UpgradeCode and a new ProductCode for a Windows Installer major upgrade. Its build locates the existing WiX UI 4.0.6 extension deterministically, including isolated Git worktrees; `WIX_UI_EXTENSION` may specify the existing DLL explicitly. It never installs dependencies automatically. This remains an unsigned alpha development artifact, with no tag or release.
+
+## 0.6.0 Alpha · Monolithic Desktop Console
+
+Both Live Monitoring (the startup default) and Simulation now share a full-width black instrument-console shell: AS Monogram, compact telemetry/header controls, two horizontal navigation rows, integrated hardware columns, one row of up to 16 vertical processor meters, status cells and thermal/system-profile sections. Near-black surfaces, deeper crimson and white text replace the earlier floating-card/sidebar layout. The actual CPU/memory usage history remains available under **Usage**, with its solid crimson CPU / dashed silver memory legend.
+
+The normal outer window is fixed at **1240 × 720 DIPs**. Minimize, maximize, restore, caption double-click and Windows Up remain available; manual edge/corner and system sizing are blocked. Maximization reflows Grid regions without scaling fonts or skewing content. The minimum supported logical work area is 1240 × 720; smaller work areas start maximized with a clear minimum-display notice instead of a clipped dashboard. DPI/display changes re-evaluate this policy. The tested host has a 1920 × 1040 work area at 96 DPI; no broader small-display support is claimed.
+
+Views use complete bounded pagination, component/property selection and measured text pages instead of body scrollbars. Sensor pages contain at most 16 readings; component/property pages show ranges and totals; history/result selectors expose all entries through eight-item popups with F4, Tab, Space/Enter, Escape and Page Up/Down support. Complete health/device warnings are accessible through Warnings and paged Notes. Long values have tooltips and a fixed paged detail viewer. Provider data is shown as reported, or Unavailable; live SMT pairing and PSU capacity are never inferred. Simulation keeps its permanent modeled label and separate state/history/exports.
+
+These are unsigned local development artifacts only. No 0.6.0 tag or release is created; the existing 0.4.0 release remains unchanged. MSI upgrade metadata is verified, but installation over an older version is not tested.
+
+## 0.5.0 Alpha · Native Telemetry Suite
+
+Development artifacts only: no 0.5.0 tag or GitHub release is published. The existing 0.4.0 release is preserved. This version adapts the supplied telemetry-suite reference into native WPF using the selected AS Monogram, Subtle Layers, dark charcoal, deep red accents and white text. It does not embed or execute React/TSX.
+
+Simulation Lab now has seven pages: System Overview, CPU Inspector, GPU & Graphics, Memory & Storage, Telemetry, Benchmarks and Stress. The coherent fictional 8-core/16-thread profile supplies structured usage, thermals, clocks, power, RAM, cooling and illustrative PSU load, plus expanded CPU cache, GPU, DIMM, NVMe, motherboard and OS profile details. Unsupported reference claims and fake host verification are omitted. Live monitoring remains the default and simulation stays isolated.
+
+Model/schema 2 adds timestamped telemetry at a declared 120 ms logical cadence, retaining at most 30 modeled seconds. Four native charts show CPU temperature, GPU temperature, CPU/GPU power and clocks, with units, elapsed-time axes and solid crimson/dashed silver series. Logical time and deterministic indices are independent of frame speed. Stress now heats by 0.12 °C per logical tick, warns at 85 °C and latches at exactly 93.5 °C.
+
+Five phase results produce CPU (60% IPC + 40% memory), GPU (50% rays + 50% raster), memory and storage indices. Composite weights are CPU 35%, GPU 35%, memory 20%, storage 10%. All/CPU/GPU/Memory filters control comparative bars based on explicitly invented coefficients. No measured baseline or population percentile is claimed. Benchmarks show checklist, phase/overall progress, bounded console, illustrative scene and peak/duration summary; the separate Stress page provides start/abort/reset and current/peak metrics.
+
+Copy Diagnostics Text uses the Windows clipboard and includes only modeled mode/profile/telemetry/results/methodology. JSON exports and separate simulation history remain compatible with older schema-one runs; missing new historical fields stay zero rather than being fabricated. No hardware benchmark, driver, DX12 verification, disk workload or network call is introduced by simulation.
+
+</details>
+
+<details>
+<summary>Build, tests and automation</summary>
+
+## Development Dashboard Update
+
+The live Overview now uses the charcoal and crimson dashboard concept: four real CPU usage, CPU temperature, usable-memory and selected-GPU cards; timestamped CPU/GPU temperature history; resource usage; memory attention; and the three most recent actual session events. The AS monogram and native WPF implementation remain. Grouped Hardware, Telemetry, Benchmarks, and Reports And Tools menus retain access to every inventory and advanced view. Simulation Lab retains its separate instrument console and permanent modeled-data labeling.
+
+History ranges cover the last 60 seconds, five minutes, or all retained samples (at most 600). CPU temperature peaks come from that selected history. GPU history stays attached to the currently selected adapter and leaves gaps when its sensors are absent. Missing or invalid readings say Unavailable and do not become zero-valued measurements. Frozen snapshots use only their captured reading, never the host's live history. Celsius/Fahrenheit applies to both the cards and chart. Refresh labels reflect the existing active/inactive/minimized 2/5/15-second polling policy and fixed polling settings.
+
+Attention highlights usable memory at or above 80% and links to actual memory details. Missing thermal sensors link to Sensor Setup. This local dashboard message does not imply an OS notification or manufacturer thermal limit. Recent Events records actual monitoring, pause/resume, snapshot actions, successful report saves, and memory threshold transitions; it is session-only and bounded to 30 entries, with three shown. Snapshot views show an explicit frozen-reading entry. No accounts, telemetry, new dependencies, driver installation, or synthetic live readings are added.
+
+The fixed 1240 × 720 normal window and maximize/restore behavior remain. This is an unsigned alpha development build; no tag or release is created.
+
 ## Build and verify
 
 Requires the .NET 8 SDK on Windows.
@@ -180,9 +200,5 @@ pwsh -File tests/Test-Cli.ps1 -CliDll $cli
 - `snapshot` validates a saved ApexSys JSON snapshot and summarizes inventory and sensor counts. `compare` and `report` use the app's built-in privacy filter. These commands do not modify their input files. Inventory can still contain sensitive information the filter does not recognize; review results before sharing.
 - `simulate` runs all five modeled phases. The default seed is 4201. `simulate-cutoff` demonstrates the modeled heat cutoff; neither command measures the host's hardware.
 - Successful commands produce one JSON object on standard output: `{"schemaVersion":1,"ok":true,"result":...}`. Errors produce JSON on standard error with exit 1 for a failed operation or 2 for invalid arguments. `--help` prints usage text.
-
-## Dependencies and license
-
-App source: MIT. LibreHardwareMonitorLib: MPL 2.0 and its bundled third-party notices. System.Management: MIT. See `THIRD-PARTY-NOTICES.md` and the package licenses. This release is unsigned.
 
 </details>
