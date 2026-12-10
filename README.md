@@ -1,5 +1,14 @@
 # ApexSys
 
+See your PC’s hardware and available sensor readings in a Windows dashboard.
+
+The published download is **0.4.0 alpha** for Windows x64. Later 0.6.x notes below describe unreleased work. Some CPU readings need a separate driver.
+
+[Download and release notes](https://github.com/SeanShaffer88/ApexSys/releases/tag/v0.4.0)
+
+<details>
+<summary>Full guide and reference</summary>
+
 ## 0.6.3 Alpha · Overview Cleanup And Monitoring Status
 
 Overview starts directly with its four metric cards. The duplicate in-page System Overview title, machine/OS subline, and source badge are removed; the main application header, navigation, and footer remain.
@@ -175,3 +184,5 @@ pwsh -File tests/Test-Cli.ps1 -CliDll $cli
 ## Dependencies and license
 
 App source: MIT. LibreHardwareMonitorLib: MPL 2.0 and its bundled third-party notices. System.Management: MIT. See `THIRD-PARTY-NOTICES.md` and the package licenses. This release is unsigned.
+
+</details>
